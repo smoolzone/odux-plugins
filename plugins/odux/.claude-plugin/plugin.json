@@ -1,7 +1,7 @@
 {
   "name": "odux",
   "displayName": "ODUX",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Sends big file reads to a cheaper model through your ODUX gateway, so the model you pay most for reads only what it edits. Every delegated call is priced and traced.",
   "author": {
     "name": "ODUX",

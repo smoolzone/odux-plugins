@@ -221,3 +221,19 @@ def test_the_scripts_use_the_standard_library_only() -> None:
             else:
                 continue
             assert names <= allowed, f"{script.name} imports {names - allowed}"
+
+
+def test_options_can_come_from_the_environment_when_the_settings_leave_them_unset(project: Path) -> None:
+    env = {"PATH": os.environ["PATH"], "ODUX_READ_MODEL": "local-reader", "ODUX_MIN_LINES": "100"}
+    call = json.dumps(_read(project, "big.py"))
+    done = subprocess.run(  # noqa: S603 - this interpreter and the plug-in's own script
+        [sys.executable, str(HOOK)], input=call, capture_output=True, text=True, env=env, check=True
+    )
+    reason = json.loads(done.stdout)["hookSpecificOutput"]["permissionDecisionReason"]
+    assert "--model local-reader" in reason and "over 100" in reason and "http://127.0.0.1:8787/v1" in reason
+    # a value in the plug-in's settings wins over the environment
+    env["CLAUDE_PLUGIN_OPTION_WORKER_MODEL"] = "from-settings"
+    done = subprocess.run(  # noqa: S603
+        [sys.executable, str(HOOK)], input=call, capture_output=True, text=True, env=env, check=True
+    )
+    assert "--model from-settings" in done.stdout
