@@ -12,14 +12,16 @@ jobs:
   test:
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        # 3.9 is the python3 that ships with macOS; the scripts must run on it as is.
+        # 3.9 is the oldest python3 a Mac may still have; the scripts must run on it as is. The runners no longer
+        # carry 3.9 themselves, so uv fetches it.
         python: ["3.9", "3.12"]
         os: [ubuntu-latest, macos-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.python }}
-      - run: python -m pip install pytest
-      - run: python -m pytest -q tests
+          python-version: "3.12"
+      - run: python -m pip install uv
+      - run: uv run --no-project --python ${{ matrix.python }} --with pytest python -m pytest -q tests

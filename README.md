@@ -12,6 +12,9 @@ claude plugin install odux@odux
 
 Or, inside Claude Code: `/plugin marketplace add smoolzone/odux-plugins`, then `/plugin install odux@odux`.
 
+Then set the plug-in's options (the reading model, your gateway's address) with `/plugin configure odux@odux` in
+Claude Code, and put your ODUX key in `IA_API_KEY`. See the plug-in's [README](plugins/odux/README.md).
+
 ## Plug-ins
 
 | Plug-in | What it does |
@@ -26,8 +29,7 @@ python -m pytest -q tests
 claude plugin validate plugins/odux
 ```
 
-The scripts use only Python's standard library and run on Python 3.9 or later (the `python3` that ships with
-macOS).
+The scripts use only Python's standard library and run on Python 3.9 or later.
 
 ## License
 
