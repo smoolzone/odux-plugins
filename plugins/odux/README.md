@@ -27,7 +27,7 @@ claude plugin marketplace add smoolzone/odux-plugins
 claude plugin install odux@odux
 ```
 
-1. After installing, set **Model that reads for Claude** (any model your gateway serves, including a local
+1. After installing, run `/plugin configure odux@odux` in Claude Code and set **Model that reads for Claude** (any model your gateway serves, including a local
    one). Leave it empty to turn delegation off.
 2. Put your ODUX key in `IA_API_KEY`, in the environment Claude Code starts from (for example your shell profile).
    It is never passed as an argument, so it stays out of shell history and Claude's transcript.
