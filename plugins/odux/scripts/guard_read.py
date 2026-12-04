@@ -25,8 +25,15 @@ SHELL_JOINS = ("|", ";", "&", ">", "<", "$(", "`")
 COUNT_CAP = 200_000  # lines counted at most; a file past this is reported as "over 200,000 lines"
 
 
+# Where an option can also come from when it is not set in the plug-in's settings: scripted runs (CI, ODUX's job
+# harness) set these instead of answering /plugin configure.
+ENV_FALLBACK = {"worker_model": "ODUX_READ_MODEL", "gateway_url": "ODUX_GATEWAY_URL", "min_lines": "ODUX_MIN_LINES"}
+
+
 def _option(name: str, default: str = "") -> str:
-    return os.environ.get(f"CLAUDE_PLUGIN_OPTION_{name.upper()}", default).strip()
+    """The plug-in setting ``name``; when it is not set, its ``ODUX_*`` environment variable; else ``default``."""
+    value = os.environ.get(f"CLAUDE_PLUGIN_OPTION_{name.upper()}", "").strip()
+    return value or os.environ.get(ENV_FALLBACK.get(name, ""), "").strip() or default
 
 
 def line_count(path: Path, stop_after: int) -> int:

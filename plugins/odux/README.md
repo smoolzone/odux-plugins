@@ -33,6 +33,9 @@ claude plugin install odux@odux
    It is never passed as an argument, so it stays out of shell history and Claude's transcript.
 3. Check **Gateway address** (default `http://127.0.0.1:8787/v1`).
 
+For scripted runs (CI, a test harness), the options can also come from `ODUX_READ_MODEL`, `ODUX_GATEWAY_URL` and
+`ODUX_MIN_LINES` in the environment Claude Code starts from; a value set in the plug-in's settings wins.
+
 Needs `python3` on the machine. Both scripts use only the standard library.
 
 ## What it does not do
