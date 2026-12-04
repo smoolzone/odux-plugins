@@ -1,0 +1,39 @@
+{
+  "name": "odux",
+  "displayName": "ODUX",
+  "version": "0.1.0",
+  "description": "Sends big file reads to a cheaper model through your ODUX gateway, so the model you pay most for reads only what it edits. Every delegated call is priced and traced.",
+  "author": {
+    "name": "ODUX",
+    "url": "https://odux.io"
+  },
+  "keywords": [
+    "cost",
+    "delegation",
+    "gateway"
+  ],
+  "userConfig": {
+    "gateway_url": {
+      "type": "string",
+      "title": "Gateway address",
+      "description": "Your ODUX gateway's OpenAI-compatible address, e.g. http://127.0.0.1:8787/v1",
+      "default": "http://127.0.0.1:8787/v1"
+    },
+    "worker_model": {
+      "type": "string",
+      "title": "Model that reads for Claude",
+      "description": "The cheaper model that answers questions about big files (any model your gateway serves, a local one included). Leave empty to turn delegation off."
+    },
+    "min_lines": {
+      "type": "number",
+      "title": "Delegate files longer than (lines)",
+      "description": "A whole read of a file longer than this goes to the reading model instead. Below it, delegating costs more time than it saves.",
+      "default": 350,
+      "min": 50,
+      "max": 100000
+    }
+  },
+  "license": "MIT",
+  "homepage": "https://odux.io",
+  "repository": "https://github.com/smoolzone/odux-plugins"
+}

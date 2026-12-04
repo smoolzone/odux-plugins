@@ -1,0 +1,13 @@
+{
+  "name": "odux",
+  "description": "ODUX plug-ins for Claude Code: spend less on AI agents without losing finished work.",
+  "owner": { "name": "ODUX", "url": "https://odux.io" },
+  "plugins": [
+    {
+      "name": "odux",
+      "source": "./plugins/odux",
+      "description": "Sends whole reads of big files to a cheaper model through your ODUX gateway, so the model you pay most for reads only what it edits.",
+      "category": "cost"
+    }
+  ]
+}
