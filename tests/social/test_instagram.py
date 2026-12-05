@@ -8,7 +8,7 @@ import urllib.parse
 import pytest
 
 from social.adapters.base import INSIGHT_METRICS, PublishError
-from social.adapters.instagram import InstagramAdapter, adapter_from_env
+from social.adapters.instagram import DEFAULT_HOST, InstagramAdapter, adapter_from_env
 from social.models import Post
 
 
@@ -128,6 +128,23 @@ def test_adapter_from_env_needs_an_ig_user_id() -> None:
 
 def test_adapter_from_env_builds_an_adapter() -> None:
     assert adapter_from_env({"IG_ACCESS_TOKEN": "x", "SOCIAL_IG_USER_ID": "u"}).platform == "instagram"
+
+
+def test_the_default_host_is_graph_instagram_com() -> None:
+    # Business Login for Instagram (Instagram User tokens) uses graph.instagram.com, not graph.facebook.com.
+    assert DEFAULT_HOST == "https://graph.instagram.com"
+    transport = Recorder(_reply(200, {"id": "c1"}))
+    adapter = InstagramAdapter(user_id="u", token="SECRET", transport=transport, sleep=lambda _seconds: None)
+    adapter.create_container(Post(id="p1", media=["https://x.test/a.jpg"]))
+    assert transport.requests[0].full_url.startswith("https://graph.instagram.com/v")
+
+
+def test_social_graph_host_overrides_the_default_for_facebook_login() -> None:
+    transport = Recorder(_reply(200, {"id": "c1"}))
+    adapter = adapter_from_env({"IG_ACCESS_TOKEN": "x", "SOCIAL_IG_USER_ID": "u",
+                                "SOCIAL_GRAPH_HOST": "https://graph.facebook.com"}, transport=transport)
+    adapter.create_container(Post(id="p1", media=["https://x.test/a.jpg"]))
+    assert transport.requests[0].full_url.startswith("https://graph.facebook.com/")
 
 
 def test_media_publish_is_never_retried_on_a_lost_reply() -> None:

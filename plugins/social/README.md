@@ -75,7 +75,9 @@ anything.
 
 API mode publishes through Instagram's official Graph API, using your own Meta app (professional accounts only).
 It needs a public https URL for every media file (Instagram fetches it), and `IG_ACCESS_TOKEN` in the
-environment. Set `ig_user_id` and `graph_api_version` with `/plugin configure`, then:
+environment. Requests go to `graph.instagram.com` (this plug-in uses Business Login for Instagram); a Facebook-Login
+app uses `graph.facebook.com` — set `SOCIAL_GRAPH_HOST=https://graph.facebook.com` to override. Set `ig_user_id`
+and `graph_api_version` with `/plugin configure`, then:
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py publish-due            # publish due posts
@@ -139,6 +141,9 @@ claude plugin validate plugins/social
 ```
 
 The scripts use only Python's standard library and run on Python 3.9 or later.
+
+Before releasing, run the [live test checklist](../../docs/social-live-test.md) once against a test Meta app and a
+throwaway Instagram professional account. Changes are listed in the [changelog](CHANGELOG.md).
 
 ## License
 
