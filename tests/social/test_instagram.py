@@ -7,7 +7,7 @@ import urllib.parse
 
 import pytest
 
-from social.adapters.base import PublishError
+from social.adapters.base import INSIGHT_METRICS, PublishError
 from social.adapters.instagram import InstagramAdapter, adapter_from_env
 from social.models import Post
 
@@ -137,3 +137,16 @@ def test_media_publish_is_never_retried_on_a_lost_reply() -> None:
         _adapter(transport).publish("c1")
     assert len(transport.requests) == 1  # tried exactly once
     assert exc.value.fatal and exc.value.unknown
+
+
+def test_insights_requests_the_documented_metrics_and_parses_values() -> None:
+    body = {"data": [{"name": "reach", "period": "lifetime", "values": [{"value": 120}]},
+                     {"name": "likes", "period": "lifetime", "values": [{"value": 15}]}]}
+    transport = Recorder(_reply(200, body))
+    metrics = _adapter(transport).insights("179")
+    assert metrics == {"reach": 120, "likes": 15}
+    request = transport.requests[0]
+    assert "179/insights" in request.full_url
+    query = dict(urllib.parse.parse_qsl(request.full_url.split("?", 1)[1]))
+    assert query["period"] == "lifetime"
+    assert set(query["metric"].split(",")) == set(INSIGHT_METRICS)

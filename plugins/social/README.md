@@ -29,6 +29,7 @@ Each project has a content folder (option `content_dir`, default `social/`):
 | `brand.md` | Your voice, banned words and hashtags — Claude reads this before drafting |
 | `queue.json` | The post queue (`{"version": 1, "posts": [...]}`) |
 | `media/` | Local images and videos for hand-off mode |
+| `reports/` | Markdown insights reports written by `report` |
 
 ## Post statuses
 
@@ -50,10 +51,11 @@ python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py unapprove <id>
 python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py handoff <id>     # copies the caption, opens the folder + Instagram
 python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py mark-posted <id> --url <post url>
 python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py publish-due        # API mode: publish approved posts that are due
+python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py report --days 7    # API mode: insights for recent posts
 ```
 
-Inside Claude Code, `/social:draft`, `/social:queue`, `/social:approve` and `/social:handoff` drive these, and
-`publish-due` runs from a terminal or a scheduled job.
+Inside Claude Code, `/social:draft`, `/social:queue`, `/social:approve`, `/social:handoff` and `/social:report`
+drive these; `publish-due` runs from a terminal or a scheduled job.
 
 ## Handoff mode
 
@@ -94,6 +96,15 @@ handoff mode.
 A ready-to-copy GitHub Actions workflow is in [`templates/publish-due.yml`](templates/publish-due.yml): copy it
 into your project's `.github/workflows/`, add the `IG_ACCESS_TOKEN` secret and the `IG_USER_ID` variable. It is
 not installed for you.
+
+## Reports
+
+`report --days 7` (API mode) pulls insights for posts published in the last N days and writes
+`<content_dir>/reports/<date>.md`. It uses only the media-insight metrics that exist in
+[Instagram's docs](https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-media/insights)
+— reach, likes, comments, saved and shares — for API-published posts; posts posted by hand are listed without
+metrics because insights need a media id. `impressions` is deprecated and the `total_*`/`views` metrics are
+Facebook-Login-only or in development, so they are not used.
 
 ## Approval guard
 

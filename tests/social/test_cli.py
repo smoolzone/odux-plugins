@@ -235,3 +235,15 @@ def test_show_notes_a_published_post_with_no_media_id(cli, tmp_path: Path) -> No
     assert cli("mark-posted", post_id).returncode == 0  # no --url, so remote_id stays empty
     assert "media id is unknown" in cli("show", post_id).stderr
 
+
+def test_report_needs_a_token(cli, tmp_path: Path) -> None:
+    cli("init")
+    done = cli("report")
+    assert done.returncode == 2 and "IG_ACCESS_TOKEN" in done.stderr
+
+
+def test_report_needs_an_ig_user_id(cli, tmp_path: Path) -> None:
+    cli("init")
+    done = cli("report", extra_env={"IG_ACCESS_TOKEN": "x"})
+    assert done.returncode == 2 and "ig_user_id" in done.stderr
+

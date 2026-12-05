@@ -13,7 +13,7 @@ import time
 from typing import Callable, Optional
 
 from social import http, models
-from social.adapters.base import Limit, PublishError
+from social.adapters.base import INSIGHT_METRICS, Limit, PublishError
 from social.models import Post
 
 DEFAULT_HOST = "https://graph.facebook.com"
@@ -78,6 +78,17 @@ class InstagramAdapter:
         entry = data[0] if data else {}
         config = entry.get("config") or {}
         return Limit(used=_as_int(entry.get("quota_usage")), total=_as_int(config.get("quota_total")))
+
+    def insights(self, media_id: str) -> dict:
+        """The documented media-insight metrics for a published media id (reach, likes, comments, saved, shares)."""
+        reply = self._call("GET", f"{media_id}/insights",
+                           params={"metric": ",".join(INSIGHT_METRICS), "period": "lifetime"})
+        metrics = {}
+        for item in reply.get("data") or []:
+            values = item.get("values") or []
+            if item.get("name") and values:
+                metrics[str(item["name"])] = _as_int(values[0].get("value"))
+        return metrics
 
     def _create_single(self, post: Post) -> str:
         url = _public_url(post, 0)
