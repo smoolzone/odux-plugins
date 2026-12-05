@@ -10,7 +10,7 @@
       "category": "cost"
     },
     {
-      "name": "social",
+      "name": "odux-social",
       "source": "./plugins/social",
       "description": "Drafts Instagram posts in your voice and queues them for a human to approve; publish by hand-off or through Instagram's official API.",
       "category": "social"

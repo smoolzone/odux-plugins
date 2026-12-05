@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to the `social` plug-in are recorded here. The format follows
+All notable changes to the `odux-social` plug-in are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [semantic versioning](https://semver.org/).
 
 ## [0.1.0] - 2026-12-05
@@ -33,6 +33,11 @@ hand-off or through Instagram's official Graph API.
 
 ### Changed
 
+- Renamed the plug-in from `social` to `odux-social` (the folder stays `plugins/social`; commands are now
+  `/odux-social:...`).
+- Added an `ig_access_token` `userConfig` option (`sensitive: true`); the CLI reads
+  `CLAUDE_PLUGIN_OPTION_IG_ACCESS_TOKEN`, then falls back to `IG_ACCESS_TOKEN`.
+- The icons (both plug-ins) are 512x512 PNGs, metadata stripped and optimized.
 - The access token is sent in the `Authorization: Bearer` header, never in the URL.
 - The README has a "Data and privacy" section listing exactly what is sent, where it goes, and what is stored
   locally.

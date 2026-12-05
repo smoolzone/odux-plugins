@@ -1,6 +1,6 @@
 {
-  "name": "social",
-  "displayName": "Social",
+  "name": "odux-social",
+  "displayName": "ODUX Social",
   "version": "0.1.0",
   "description": "Drafts Instagram posts in your voice and queues them for a human to approve; publish by hand-off or through Instagram's official API.",
   "author": {
@@ -36,6 +36,12 @@
       "title": "Graph API version",
       "description": "The Instagram Graph API version the plug-in calls.",
       "default": "v27.0"
+    },
+    "ig_access_token": {
+      "type": "string",
+      "title": "Instagram access token",
+      "description": "Your Instagram long-lived access token, stored securely by Claude Code. The plug-in reads it as CLAUDE_PLUGIN_OPTION_IG_ACCESS_TOKEN, then falls back to IG_ACCESS_TOKEN for scripts and CI.",
+      "sensitive": true
     }
   },
   "license": "MIT",
