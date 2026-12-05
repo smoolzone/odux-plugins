@@ -88,8 +88,9 @@ python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py publish-due --dry-run  # p
 off). The account's `content_publishing_limit` is read at run time and respected, never hard-coded. Each post is
 created as a container, polled until `FINISHED`, then published; a post left in `publishing` resumes from its
 saved `container_id` and never creates a second one. `media_publish` is never retried, and if a publish's reply
-was lost the next run sees the container as `PUBLISHED` and records it without publishing again. Local media (a
-path, not an https URL) is refused with a hint to use handoff mode.
+was lost the next run sees the container as `PUBLISHED` and records it without publishing again. A due post with
+local media (a path, not an https URL) is skipped — it stays `approved` — with a hint to host it publicly or use
+handoff mode; `--dry-run` shows the same skip.
 
 Errors say what to do: an expired token → refresh `IG_ACCESS_TOKEN`; a missing permission → add
 `instagram_business_content_publish`; a rate limit → wait; rejected media → fix the image or caption, or use

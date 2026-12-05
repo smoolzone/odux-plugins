@@ -35,6 +35,8 @@ hand-off or through Instagram's official Graph API.
 
 - The Graph API host defaults to `graph.instagram.com` (Business Login for Instagram); `SOCIAL_GRAPH_HOST`
   overrides it to `graph.facebook.com` for Facebook-Login apps.
+- `publish-due` skips a due post whose media is not a public https URL before moving it to `publishing`; the post
+  stays `approved`, and `--dry-run` shows the same skip.
 
 ### Security
 
