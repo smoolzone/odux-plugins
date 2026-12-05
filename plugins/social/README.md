@@ -57,13 +57,16 @@ drive these.
 ## Handoff mode
 
 Handoff mode works for any Instagram account, with no API and no password. `handoff <id>` copies the caption to
-the clipboard (`pbcopy` on macOS, `clip` on Windows, `wl-copy`/`xclip` on Linux; if none is available it prints
-the caption), opens the media folder and `https://www.instagram.com/`, and prints three steps. You create the
-post and tap Share. When it is live, `mark-posted <id> --url <url>` records it as `published`.
+the clipboard (`pbcopy` on macOS; `Set-Clipboard` through PowerShell on Windows, which keeps accents and emoji
+intact, with `clip` as a fallback; `wl-copy`/`xclip` on Linux; if none is available it prints the caption),
+opens the media folder and `https://www.instagram.com/`, and prints three steps. You create the post and tap
+Share. When it is live, `mark-posted <id> --url <url>` records it as `published`.
 
-Only `approved` posts with a still-valid approval can be handed off. `handoff` and `mark-posted` refuse a post
-whose content changed since it was approved ("approval void, content changed"). Add `--dry-run` to `handoff` to
-see what it would do without opening anything.
+`handoff` marks the post as handed off, and `list` shows "handed off, waiting for mark-posted" until you record
+it. A handed-off post is **never** published by the API (Phase 3's `publish-due` skips it), so the same post
+cannot go out twice. Only `approved` posts with a still-valid approval can be handed off; `handoff` and
+`mark-posted` refuse content that changed since it was approved. Add `--dry-run` to `handoff` to see what it
+would do without opening anything.
 
 ## Approval guard
 

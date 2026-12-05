@@ -125,8 +125,8 @@ def _list(root: Path) -> int:
         if len(caption) > 60:
             caption = caption[:57] + "..."
         when = post.scheduled_at or "-"
-        note = models.approval_note(post)
-        suffix = f"  [{note}]" if note else ""
+        notes = [n for n in (models.approval_note(post), models.handoff_note(post)) if n]
+        suffix = f"  [{'; '.join(notes)}]" if notes else ""
         print(f"{post.id}  {post.status:<9}  {post.kind:<8}  {when}  {caption}{suffix}")
     return 0
 
@@ -141,6 +141,9 @@ def _show(root: Path, post_id: str) -> int:
     note = models.approval_note(post)
     if note:
         print(f"{PROG}: warning: {note}; re-approve the post to fix it", file=sys.stderr)
+    note = models.handoff_note(post)
+    if note:
+        print(f"{PROG}: {note}", file=sys.stderr)
     return 0
 
 
@@ -195,6 +198,8 @@ def _handoff(root: Path, post_id: str, dry_run: bool) -> int:
             print(f"opened {folder}")
         if handoff.open_target(handoff.INSTAGRAM_URL):
             print(f"opened {handoff.INSTAGRAM_URL}")
+        post.handed_off_at = models.now_iso()  # so Phase 3's publish-due skips this post
+        queue_store.save(root / "queue.json", queue)
 
     print()
     print("Next steps:")

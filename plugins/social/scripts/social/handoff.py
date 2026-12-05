@@ -41,7 +41,17 @@ def clipboard_candidates(system: str) -> list[list[str]]:
     if system == "Darwin":
         return [["pbcopy"]]
     if system == "Windows":
-        return [["clip"]]
+        # PowerShell's Set-Clipboard keeps Unicode (accents, emoji) intact; `clip` is an ASCII-only fallback.
+        return [
+            [
+                "powershell",
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                "[Console]::InputEncoding=[Text.Encoding]::UTF8;$t=[Console]::In.ReadToEnd();Set-Clipboard -Value $t",
+            ],
+            ["clip"],
+        ]
     return [["wl-copy"], ["xclip", "-selection", "clipboard"], ["xsel", "--clipboard", "--input"]]
 
 
@@ -54,16 +64,23 @@ def copy_to_clipboard(text: str, *, runner: Optional[Runner] = None, system: Opt
     return None
 
 
-def open_target(target: str, *, runner: Optional[Runner] = None, system: Optional[str] = None) -> bool:
+def open_target(target: str, *, runner: Optional[Runner] = None, system: Optional[str] = None,
+                startfile: Optional[Callable[[str], None]] = None) -> bool:
     """Open a file, folder or URL with the operating system's opener."""
-    run = runner or _run
     sys_name = system or platform.system()
-    if sys_name == "Darwin":
-        argv = ["open", target]
-    elif sys_name == "Windows":
-        argv = ["cmd", "/c", "start", "", target]
-    else:
-        argv = ["xdg-open", target]
+    if sys_name == "Windows":
+        # os.startfile hands the path to the shell with no command line, so & | ^ < > in it (which can come
+        # from queue text) cannot be interpreted. Never route a path through `cmd /c`.
+        opener = startfile or getattr(os, "startfile", None)
+        if opener is None:
+            return False
+        try:
+            opener(target)
+            return True
+        except OSError:
+            return False
+    run = runner or _run
+    argv = ["open", target] if sys_name == "Darwin" else ["xdg-open", target]
     return run(argv, None)
 
 

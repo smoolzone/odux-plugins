@@ -121,3 +121,13 @@ def test_missing_approved_hash_defaults_to_empty(tmp_path: Path) -> None:
     path = tmp_path / "queue.json"
     path.write_text(json.dumps({"version": 1, "posts": [{"id": "abcd1234"}]}), encoding="utf-8")
     assert queue_store.load(path).posts[0].approved_hash == ""
+
+
+def test_handed_off_at_round_trips(tmp_path: Path) -> None:
+    path = tmp_path / "queue.json"
+    post = {"id": "abcd1234", "handed_off_at": "2026-12-05T10:00:00+00:00"}
+    path.write_text(json.dumps({"version": 1, "posts": [post]}), encoding="utf-8")
+    queue = queue_store.load(path)
+    assert queue.posts[0].handed_off_at == "2026-12-05T10:00:00+00:00"
+    queue_store.save(path, queue)
+    assert json.loads(path.read_text(encoding="utf-8"))["posts"][0]["handed_off_at"] == "2026-12-05T10:00:00+00:00"

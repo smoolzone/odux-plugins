@@ -171,3 +171,24 @@ def test_mark_posted_twice_fails(cli, tmp_path: Path) -> None:
     cli("approve", post_id)
     assert cli("mark-posted", post_id).returncode == 0
     assert cli("mark-posted", post_id).returncode == 2
+
+
+def test_handoff_records_the_time_and_list_shows_it(cli, tmp_path: Path) -> None:
+    cli("init")
+    post_id = cli("add", "--caption", "hi").stdout.split()[2]
+    cli("approve", post_id)
+    # A real handoff (not --dry-run) with SOCIAL_NO_OPEN set touches nothing but still records the time.
+    assert cli("handoff", post_id).returncode == 0
+    data = json.loads((tmp_path / "queue.json").read_text(encoding="utf-8"))
+    assert data["posts"][0]["handed_off_at"]  # recorded
+    assert "handed off, waiting for mark-posted" in cli("list").stdout
+
+
+def test_unapprove_clears_the_handoff(cli, tmp_path: Path) -> None:
+    cli("init")
+    post_id = cli("add", "--caption", "hi").stdout.split()[2]
+    cli("approve", post_id)
+    assert cli("handoff", post_id).returncode == 0
+    assert cli("unapprove", post_id).returncode == 0
+    data = json.loads((tmp_path / "queue.json").read_text(encoding="utf-8"))
+    assert data["posts"][0]["handed_off_at"] == ""

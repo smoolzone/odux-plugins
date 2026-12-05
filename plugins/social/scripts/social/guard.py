@@ -30,6 +30,7 @@ from social import queue_store  # noqa: E402
 
 _FILE_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 _APPROVE_WORD = re.compile(r"\bapprove\b", re.IGNORECASE)
+_MARK_WORD = re.compile(r"\bmark-posted\b", re.IGNORECASE)
 _ID_RE = re.compile(r"[A-Za-z0-9_-]+")
 
 
@@ -51,19 +52,27 @@ def _deny(reason: str) -> dict:
     return _hook("deny", reason)
 
 
-def _approve_id(command: str) -> str:
-    """The token after the word ``approve`` when it looks like a post id, else ''."""
-    match = re.search(r"\bapprove\b\s+(\S+)", command, re.IGNORECASE)
+def _token_after(command: str, word: str) -> str:
+    """The token after ``word`` when it looks like a post id, else ''."""
+    match = re.search(rf"\b{word}\b\s+(\S+)", command, re.IGNORECASE)
     if not match:
         return ""
     candidate = match.group(1).strip("\"'")
     return candidate if _ID_RE.fullmatch(candidate) else ""
 
 
+def _details(post) -> str:
+    when = post.scheduled_at or "not scheduled"
+    caption = " ".join(post.caption.split())
+    if len(caption) > 200:
+        caption = caption[:197] + "..."
+    return f'post {post.id} ({post.kind}) - caption: "{caption}" - scheduled for {when}'
+
+
 def _ask_approve(command: str, project: Path) -> dict:
-    post_id = _approve_id(command)
+    post_id = _token_after(command, "approve")
     if not post_id:
-        return _ask("A post approval is being requested, but the post id could not be read from the command. "
+        return _ask("A post approval is being requested, but the post id could not be read. "
                     "A human must confirm this approval.")
     try:
         queue = queue_store.load(queue_store.queue_path(project))
@@ -74,12 +83,24 @@ def _ask_approve(command: str, project: Path) -> dict:
     if post is None:
         return _ask(f"Approve post {post_id}? (unknown post - not found in the queue.) "
                     "A human must confirm this approval.")
-    when = post.scheduled_at or "not scheduled"
-    caption = " ".join(post.caption.split())
-    if len(caption) > 200:
-        caption = caption[:197] + "..."
-    return _ask(f'Approve post {post.id} ({post.kind})? Caption: "{caption}" - scheduled for {when}. '
-                "A human must confirm this.")
+    return _ask(f"Approve {_details(post)}. A human must confirm this.")
+
+
+def _ask_mark_posted(command: str, project: Path) -> dict:
+    post_id = _token_after(command, "mark-posted")
+    if not post_id:
+        return _ask("A post is being marked published, but the post id could not be read. "
+                    "Confirm that you posted it by hand.")
+    try:
+        queue = queue_store.load(queue_store.queue_path(project))
+    except Exception:  # noqa: BLE001 - details missing, but marking posted still needs a human
+        return _ask(f"Mark post {post_id} as published? The queue could not be read to show its details. "
+                    "Confirm that you posted it by hand.")
+    post = next((p for p in queue.posts if p.id == post_id), None)
+    if post is None:
+        return _ask(f"Mark post {post_id} as published? (unknown post - not found in the queue.) "
+                    "Confirm that you posted it by hand.")
+    return _ask(f"Mark {_details(post)} as published - did you post it by hand? A human must confirm this.")
 
 
 def _decide_bash(command: str, project: Path) -> dict | None:
@@ -89,7 +110,9 @@ def _decide_bash(command: str, project: Path) -> dict | None:
     has_cli = "social_cli" in lowered
     if has_cli and _APPROVE_WORD.search(command):
         return _ask_approve(command, project)
-    if "queue.json" in lowered and not has_cli:
+    if has_cli and _MARK_WORD.search(command):
+        return _ask_mark_posted(command, project)
+    if "queue.json" in lowered:
         return _ask("This command changes the queue file directly. Change the queue through social_cli.py "
                     "(for example `social_cli.py approve <id>`), not by editing queue.json.")
     return None
