@@ -11,6 +11,11 @@ from typing import NamedTuple, Protocol
 
 from social.models import Post
 
+# Media-insight metrics that exist in the current docs and apply to API-published media (FEED posts and
+# REELS). Source: https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-media/insights
+# (impressions is deprecated for media after 2024-07-02; total_*/views are Facebook-Login-only or in development).
+INSIGHT_METRICS = ("reach", "likes", "comments", "saved", "shares")
+
 
 class Limit(NamedTuple):
     """How many posts the account has published (``used``) out of its rolling ``total`` (0 when unknown)."""
@@ -55,4 +60,8 @@ class Adapter(Protocol):
 
     def publishing_limit(self) -> Limit:
         """The account's publishing usage and total, read at run time."""
+        ...
+
+    def insights(self, media_id: str) -> dict:
+        """Return the documented media-insight metrics for a published media id, e.g. ``{"reach": 12}``."""
         ...

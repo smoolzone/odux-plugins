@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Entry point for the social plug-in: argparse only; the work lives in the ``social`` package.
 
-Commands: init, add, list, show, approve, unapprove, handoff, mark-posted, publish-due. Run ``python3 social_cli.py <command> --help``.
+Commands: init, add, list, show, approve, unapprove, handoff, mark-posted, publish-due, report. Run ``python3 social_cli.py <command> --help``.
 Only ``approve`` can move a post to ``approved``, and it always records ``by: "human"``; the approval
 guard hook asks the user to confirm before Claude Code may run it.
 """
@@ -14,31 +14,10 @@ import os
 import sys
 from pathlib import Path
 
-from social import handoff, models, publisher, queue_store
+from social import handoff, models, publisher, queue_store, report, scaffold
 from social.adapters import instagram
 
 PROG = "social_cli.py"
-
-BRAND_TEMPLATE = """# Brand voice
-
-(Describe how you sound. Claude reads this to write captions in your voice.)
-
-## Voice
-
-- Write like this: ...
-
-## Banned words and phrases
-
-- ...
-
-## Hashtags
-
-- #...
-
-## Alt-text style
-
-- Describe the image plainly, one or two sentences, no marketing copy.
-"""
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -79,6 +58,9 @@ def _build_parser() -> argparse.ArgumentParser:
                        help="seconds to wait for a container to be ready")
     p_pub.add_argument("--poll-interval", type=float, default=publisher.DEFAULT_POLL_INTERVAL,
                        help="seconds between container status checks")
+
+    p_report = sub.add_parser("report", help="write a short insights report for recent published posts")
+    p_report.add_argument("--days", type=int, default=7, help="how many days back to include (default 7)")
     return parser
 
 
@@ -91,14 +73,7 @@ def _find(queue: models.Queue, post_id: str) -> models.Post | None:
 
 
 def _init(root: Path) -> int:
-    root.mkdir(parents=True, exist_ok=True)
-    (root / "media").mkdir(exist_ok=True)
-    brand = root / "brand.md"
-    if not brand.exists():
-        brand.write_text(BRAND_TEMPLATE, encoding="utf-8")
-    queue_file = root / "queue.json"
-    if not queue_file.exists():
-        queue_store.save(queue_file, models.Queue())
+    scaffold.init_content(root)
     print(f"created {root}/ with brand.md, media/ and queue.json")
     return 0
 
@@ -259,6 +234,16 @@ def _publish_due(root: Path, args: argparse.Namespace, env: dict[str, str]) -> i
     return 0
 
 
+def _report(root: Path, args: argparse.Namespace, env: dict[str, str]) -> int:
+    try:
+        adapter = instagram.adapter_from_env(env)
+    except ValueError as exc:
+        print(f"{PROG}: {exc}", file=sys.stderr)
+        return 2
+    print(f"wrote {report.run(root, adapter, days=args.days)}")
+    return 0
+
+
 def main(argv: list[str] | None = None, *, cwd: str | Path | None = None,
          env: dict[str, str] | None = None) -> int:
     """Parse arguments and dispatch to a command, resolving the content folder from ``cwd`` and ``env``."""
@@ -284,6 +269,8 @@ def main(argv: list[str] | None = None, *, cwd: str | Path | None = None,
             return _mark_posted(root, args.id, args.url)
         if args.command == "publish-due":
             return _publish_due(root, args, env)
+        if args.command == "report":
+            return _report(root, args, env)
     except queue_store.QueueError as exc:
         print(f"{PROG}: {exc}", file=sys.stderr)
         return 2
