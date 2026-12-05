@@ -37,7 +37,9 @@
     }
   },
   "license": "MIT",
+  "icon": "./.claude-plugin/icon.png",
   "homepage": "https://odux.io",
-  "privacyPolicyUrl": "https://github.com/smoolzone/odux-plugins/blob/main/plugins/social-pro/README.md#data-and-privacy",
+  "privacyPolicyUrl": "https://social.odux.io/privacy",
+  "termsOfServiceUrl": "https://social.odux.io/terms",
   "repository": "https://github.com/smoolzone/odux-plugins"
 }
