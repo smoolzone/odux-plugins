@@ -140,6 +140,9 @@ claude plugin validate plugins/social
 
 The scripts use only Python's standard library and run on Python 3.9 or later.
 
+Before releasing, run the [live test checklist](../../docs/social-live-test.md) once against a test Meta app and a
+throwaway Instagram professional account. Changes are listed in the [changelog](CHANGELOG.md).
+
 ## License
 
 [MIT](LICENSE)
