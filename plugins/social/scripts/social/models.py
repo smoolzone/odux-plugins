@@ -187,3 +187,10 @@ def handoff_note(post: Post) -> str:
     if post.handed_off_at and post.status == Status.APPROVED.value:
         return "handed off, waiting for mark-posted"
     return ""
+
+
+def published_note(post: Post) -> str:
+    """A short note for list/show when a post is published but its media id was never recorded."""
+    if post.status == Status.PUBLISHED.value and not post.remote_id:
+        return "published, but the media id is unknown"
+    return ""

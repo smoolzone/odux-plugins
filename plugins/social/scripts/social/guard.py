@@ -4,10 +4,10 @@ Claude Code runs this before Bash, Edit, Write, MultiEdit and NotebookEdit calls
 stdin. It returns permission decisions
 (https://code.claude.com/docs/en/hooks.md#pretooluse-decision-control):
 
-* a Bash command that calls ``social_cli ... approve`` -> "ask", so the user sees the post's caption and
-  time and confirms. The match is deliberately broad (any command mentioning "social_cli" and the word
-  "approve"), and it still asks when the post id cannot be read or is not in the queue.
-* a Bash command that touches ``queue.json`` without social_cli -> "ask".
+* a Bash command that calls ``social_cli ... approve`` or ``social_cli ... mark-posted`` -> "ask", so a human
+  confirms the approval, or that "I posted it". The match is broad (any command mentioning "social_cli" and
+  the word), and it still asks when the post id cannot be read or is not in the queue.
+* a Bash command that mentions ``queue.json`` -> "ask" (the CLI never needs to name the file).
 * an Edit/Write/MultiEdit/NotebookEdit of ``<content_dir>/queue.json`` -> "deny".
 * anything else -> allow (no output).
 * a failure inside this hook -> "deny" (fail closed: publishing cannot be undone).

@@ -1,0 +1,43 @@
+# A starting point for running `publish-due` on a schedule from your own project's repository.
+#
+# Copy this file to .github/workflows/social-publish-due.yml in the repo that holds your content folder, then:
+#   * add a repository secret  IG_ACCESS_TOKEN  (your Instagram access token), and
+#   * add a repository variable IG_USER_ID      (your Instagram professional account id).
+# Media must be public https URLs (raw.githubusercontent.com works when the repo is public). This template is
+# not installed for you; it is here to copy and adjust.
+name: social publish-due
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the social plug-in
+        uses: actions/checkout@v4
+        with:
+          repository: smoolzone/odux-plugins
+          path: .odux-plugins
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Publish due posts
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          CLAUDE_PLUGIN_OPTION_IG_USER_ID: ${{ vars.IG_USER_ID }}
+          CLAUDE_PLUGIN_OPTION_CONTENT_DIR: social
+        run: python .odux-plugins/plugins/social/scripts/social_cli.py publish-due
+      - name: Record the queue
+        run: |
+          git config user.name "social-bot"
+          git config user.email "social-bot@users.noreply.github.com"
+          git add social/queue.json
+          git diff --quiet || git commit -m "social: record publishing"
+          git push

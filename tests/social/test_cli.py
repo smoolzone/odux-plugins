@@ -84,11 +84,14 @@ def test_the_scripts_use_the_standard_library_only() -> None:
     # Users run them with whatever python3 their machine has, with nothing installed.
     allowed = {
         "__future__", "argparse", "json", "os", "re", "shlex", "sys", "secrets", "datetime", "enum",
-        "dataclasses", "pathlib", "typing", "tempfile", "hashlib", "platform", "subprocess", "social",
+        "dataclasses", "pathlib", "typing", "tempfile", "hashlib", "platform", "subprocess", "time",
+        "urllib", "social",
     }
     for script in SCRIPTS.glob("*.py"):
         _assert_imports(script, allowed)
     for script in (SCRIPTS / "social").glob("*.py"):
+        _assert_imports(script, allowed)
+    for script in (SCRIPTS / "social" / "adapters").glob("*.py"):
         _assert_imports(script, allowed)
 
 
@@ -192,3 +195,43 @@ def test_unapprove_clears_the_handoff(cli, tmp_path: Path) -> None:
     assert cli("unapprove", post_id).returncode == 0
     data = json.loads((tmp_path / "queue.json").read_text(encoding="utf-8"))
     assert data["posts"][0]["handed_off_at"] == ""
+
+
+def test_publish_due_needs_a_token(cli, tmp_path: Path) -> None:
+    cli("init")
+    done = cli("publish-due")
+    assert done.returncode == 2 and "IG_ACCESS_TOKEN" in done.stderr
+
+
+def test_publish_due_needs_an_ig_user_id(cli, tmp_path: Path) -> None:
+    cli("init")
+    done = cli("publish-due", extra_env={"IG_ACCESS_TOKEN": "x"})
+    assert done.returncode == 2 and "ig_user_id" in done.stderr
+
+
+def test_publish_due_dry_run_needs_no_token_and_lists_the_plan(cli, tmp_path: Path) -> None:
+    cli("init")
+    post_id = cli("add", "--caption", "hi").stdout.split()[2]
+    cli("approve", post_id)
+    done = cli("publish-due", "--dry-run")  # no IG_ACCESS_TOKEN set
+    assert done.returncode == 0, done.stderr
+    assert f"would publish post {post_id}" in done.stdout
+
+
+def test_publish_due_dry_run_skips_a_handed_off_post(cli, tmp_path: Path) -> None:
+    cli("init")
+    post_id = cli("add", "--caption", "hi").stdout.split()[2]
+    cli("approve", post_id)
+    cli("handoff", post_id)  # records handed_off_at, so the API must not publish it
+    done = cli("publish-due", "--dry-run")
+    assert post_id not in done.stdout
+    assert "nothing is due" in done.stdout
+
+
+def test_show_notes_a_published_post_with_no_media_id(cli, tmp_path: Path) -> None:
+    cli("init")
+    post_id = cli("add", "--caption", "hi").stdout.split()[2]
+    cli("approve", post_id)
+    assert cli("mark-posted", post_id).returncode == 0  # no --url, so remote_id stays empty
+    assert "media id is unknown" in cli("show", post_id).stderr
+

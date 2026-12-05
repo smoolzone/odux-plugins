@@ -49,10 +49,11 @@ python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py approve <id>     # asks th
 python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py unapprove <id>
 python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py handoff <id>     # copies the caption, opens the folder + Instagram
 python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py mark-posted <id> --url <post url>
+python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py publish-due        # API mode: publish approved posts that are due
 ```
 
-Inside Claude Code, the `/social:draft`, `/social:queue`, `/social:approve` and `/social:handoff` commands
-drive these.
+Inside Claude Code, `/social:draft`, `/social:queue`, `/social:approve` and `/social:handoff` drive these, and
+`publish-due` runs from a terminal or a scheduled job.
 
 ## Handoff mode
 
@@ -63,10 +64,36 @@ opens the media folder and `https://www.instagram.com/`, and prints three steps.
 Share. When it is live, `mark-posted <id> --url <url>` records it as `published`.
 
 `handoff` marks the post as handed off, and `list` shows "handed off, waiting for mark-posted" until you record
-it. A handed-off post is **never** published by the API (Phase 3's `publish-due` skips it), so the same post
-cannot go out twice. Only `approved` posts with a still-valid approval can be handed off; `handoff` and
-`mark-posted` refuse content that changed since it was approved. Add `--dry-run` to `handoff` to see what it
-would do without opening anything.
+it. A handed-off post is **never** published by the API (`publish-due` skips it), so the same post cannot go out
+twice. Only `approved` posts with a still-valid approval can be handed off; `handoff` and `mark-posted` refuse
+content that changed since it was approved. Add `--dry-run` to `handoff` to see what it would do without opening
+anything.
+
+## API mode
+
+API mode publishes through Instagram's official Graph API, using your own Meta app (professional accounts only).
+It needs a public https URL for every media file (Instagram fetches it), and `IG_ACCESS_TOKEN` in the
+environment. Set `ig_user_id` and `graph_api_version` with `/plugin configure`, then:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py publish-due            # publish due posts
+python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py publish-due --dry-run  # print the plan, call nothing
+```
+
+`publish-due` only starts posts where `is_api_publishable` is true (approved, still-valid approval, not handed
+off). The account's `content_publishing_limit` is read at run time and respected, never hard-coded. Each post is
+created as a container, polled until `FINISHED`, then published; a post left in `publishing` resumes from its
+saved `container_id` and never creates a second one. `media_publish` is never retried, and if a publish's reply
+was lost the next run sees the container as `PUBLISHED` and records it without publishing again. Local media (a
+path, not an https URL) is refused with a hint to use handoff mode.
+
+Errors say what to do: an expired token → refresh `IG_ACCESS_TOKEN`; a missing permission → add
+`instagram_business_content_publish`; a rate limit → wait; rejected media → fix the image or caption, or use
+handoff mode.
+
+A ready-to-copy GitHub Actions workflow is in [`templates/publish-due.yml`](templates/publish-due.yml): copy it
+into your project's `.github/workflows/`, add the `IG_ACCESS_TOKEN` secret and the `IG_USER_ID` variable. It is
+not installed for you.
 
 ## Approval guard
 
