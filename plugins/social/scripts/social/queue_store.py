@@ -89,6 +89,7 @@ def post_from_dict(raw: Any) -> Post:
         container_id=_string(raw, pid, "container_id", default=""),
         remote_id=_string(raw, pid, "remote_id", default=""),
         error=_string(raw, pid, "error", default=""),
+        approved_hash=_string(raw, pid, "approved_hash", default=""),
         extra=extra,
     )
 
@@ -121,6 +122,7 @@ def post_to_dict(post: Post) -> dict:
         "container_id": post.container_id,
         "remote_id": post.remote_id,
         "error": post.error,
+        "approved_hash": post.approved_hash,
     }
     data.update(post.extra)
     return data

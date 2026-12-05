@@ -1,16 +1,22 @@
-"""PreToolUse hook: only a human may approve a post, so ``social_cli.py approve`` asks, and any failure denies.
+"""PreToolUse hook: a human approves every post, and the queue is never edited by hand.
 
-Claude Code runs this before every Bash call, with the call as JSON on stdin. For a command that runs
-``social_cli.py approve <id>`` it returns the permission decision ``"ask"``
-(https://code.claude.com/docs/en/hooks.md#pretooluse-decision-control), so the user sees the post's
-caption and time and confirms. Anything else passes (allow). Unlike the odux hook, this one fails closed:
-if it cannot confirm the post it denies, because publishing cannot be undone.
+Claude Code runs this before Bash, Edit, Write, MultiEdit and NotebookEdit calls, with the call as JSON on
+stdin. It returns permission decisions
+(https://code.claude.com/docs/en/hooks.md#pretooluse-decision-control):
+
+* a Bash command that calls ``social_cli ... approve`` -> "ask", so the user sees the post's caption and
+  time and confirms. The match is deliberately broad (any command mentioning "social_cli" and the word
+  "approve"), and it still asks when the post id cannot be read or is not in the queue.
+* a Bash command that touches ``queue.json`` without social_cli -> "ask".
+* an Edit/Write/MultiEdit/NotebookEdit of ``<content_dir>/queue.json`` -> "deny".
+* anything else -> allow (no output).
+* a failure inside this hook -> "deny" (fail closed: publishing cannot be undone).
 """
 
 from __future__ import annotations
 
 import json
-import shlex
+import re
 import sys
 from pathlib import Path
 
@@ -22,66 +28,99 @@ if str(_SCRIPTS) not in sys.path:
 
 from social import queue_store  # noqa: E402
 
+_FILE_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
+_APPROVE_WORD = re.compile(r"\bapprove\b", re.IGNORECASE)
+_ID_RE = re.compile(r"[A-Za-z0-9_-]+")
 
-def _deny(reason: str) -> dict:
+
+def _hook(decision: str, reason: str) -> dict:
     return {
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
-            "permissionDecision": "deny",
+            "permissionDecision": decision,
             "permissionDecisionReason": reason,
         }
     }
 
 
 def _ask(reason: str) -> dict:
-    return {
-        "hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "ask",
-            "permissionDecisionReason": reason,
-        }
-    }
+    return _hook("ask", reason)
 
 
-def approve_id(command: str) -> str | None:
-    """The post id a ``social_cli.py approve <id>`` command targets, or None when it isn't one."""
-    try:
-        words = shlex.split(command)
-    except ValueError:
-        return None
-    for i, word in enumerate(words):
-        if word.endswith("social_cli.py"):
-            rest = words[i + 1 :]
-            if len(rest) >= 2 and rest[0] == "approve":
-                return rest[1]
-            return None
-    return None
+def _deny(reason: str) -> dict:
+    return _hook("deny", reason)
 
 
-def decide(call: dict, *, cwd: str | Path | None = None) -> dict | None:
-    """The decision for one Bash call: ``None`` to allow, else the hook output to print."""
-    if (call or {}).get("tool_name") != "Bash":
-        return None
-    command = (call.get("tool_input") or {}).get("command", "")
-    post_id = approve_id(command)
-    if post_id is None:
-        return None
+def _approve_id(command: str) -> str:
+    """The token after the word ``approve`` when it looks like a post id, else ''."""
+    match = re.search(r"\bapprove\b\s+(\S+)", command, re.IGNORECASE)
+    if not match:
+        return ""
+    candidate = match.group(1).strip("\"'")
+    return candidate if _ID_RE.fullmatch(candidate) else ""
 
-    project = Path(call.get("cwd") or cwd or Path.cwd())
+
+def _ask_approve(command: str, project: Path) -> dict:
+    post_id = _approve_id(command)
+    if not post_id:
+        return _ask("A post approval is being requested, but the post id could not be read from the command. "
+                    "A human must confirm this approval.")
     try:
         queue = queue_store.load(queue_store.queue_path(project))
-    except Exception as exc:  # noqa: BLE001 - fail closed: a broken queue must not allow approval
-        return _deny(f"cannot read the queue to confirm the approval: {exc}")
+    except Exception:  # noqa: BLE001 - details missing, but an approval still needs a human
+        return _ask(f"Approve post {post_id}? The queue could not be read to show its details. "
+                    "A human must confirm this approval.")
     post = next((p for p in queue.posts if p.id == post_id), None)
     if post is None:
-        return _deny(f"no post with id {post_id}; run `social_cli.py list` to see the ids")
-
+        return _ask(f"Approve post {post_id}? (unknown post - not found in the queue.) "
+                    "A human must confirm this approval.")
     when = post.scheduled_at or "not scheduled"
     caption = " ".join(post.caption.split())
     if len(caption) > 200:
         caption = caption[:197] + "..."
-    return _ask(f'Approve post {post.id} ({post.kind})? Caption: "{caption}" · scheduled for {when}. '
+    return _ask(f'Approve post {post.id} ({post.kind})? Caption: "{caption}" - scheduled for {when}. '
                 "A human must confirm this.")
+
+
+def _decide_bash(command: str, project: Path) -> dict | None:
+    if not command:
+        return None
+    lowered = command.lower()
+    has_cli = "social_cli" in lowered
+    if has_cli and _APPROVE_WORD.search(command):
+        return _ask_approve(command, project)
+    if "queue.json" in lowered and not has_cli:
+        return _ask("This command changes the queue file directly. Change the queue through social_cli.py "
+                    "(for example `social_cli.py approve <id>`), not by editing queue.json.")
+    return None
+
+
+def _decide_file_edit(call: dict, project: Path) -> dict | None:
+    tool_input = call.get("tool_input") or {}
+    path = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
+    if not path:
+        return None
+    try:
+        target = Path(path).resolve()
+        queue_file = (queue_store.content_dir(project) / "queue.json").resolve()
+    except OSError:
+        return _deny("could not check whether this edit touches queue.json; refusing to be safe.")
+    if target == queue_file:
+        return _deny("queue.json is changed only through social_cli.py (for example `social_cli.py approve <id>`), "
+                     "never by editing the file directly.")
+    return None
+
+
+def decide(call: dict, *, cwd: str | Path | None = None) -> dict | None:
+    """The decision for one tool call: ``None`` to allow, else the hook output to print."""
+    call = call or {}
+    tool = call.get("tool_name")
+    project = Path(call.get("cwd") or cwd or Path.cwd())
+    if tool == "Bash":
+        return _decide_bash((call.get("tool_input") or {}).get("command", ""), project)
+    if tool in _FILE_TOOLS:
+        return _decide_file_edit(call, project)
+    return None
 
 
 def main() -> int:

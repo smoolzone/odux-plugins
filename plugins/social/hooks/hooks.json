@@ -1,9 +1,9 @@
 {
-  "description": "A human must approve every post: `social_cli.py approve` asks the user to confirm, and the guard denies if it cannot (publishing can't be undone).",
+  "description": "A human must approve every post: `social_cli.py approve` asks the user to confirm, direct queue.json edits are denied, and the guard denies if it fails (publishing can't be undone).",
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit",
         "hooks": [
           {
             "type": "command",
@@ -16,3 +16,4 @@
     ]
   }
 }
+

@@ -117,7 +117,9 @@ def _list(root: Path) -> int:
         if len(caption) > 60:
             caption = caption[:57] + "..."
         when = post.scheduled_at or "-"
-        print(f"{post.id}  {post.status:<9}  {post.kind:<8}  {when}  {caption}")
+        note = models.approval_note(post)
+        suffix = f"  [{note}]" if note else ""
+        print(f"{post.id}  {post.status:<9}  {post.kind:<8}  {when}  {caption}{suffix}")
     return 0
 
 
@@ -128,6 +130,9 @@ def _show(root: Path, post_id: str) -> int:
         print(f"{PROG}: no post with id {post_id}; run `{PROG} list` to see the ids", file=sys.stderr)
         return 2
     print(json.dumps(queue_store.post_to_dict(post), indent=2))
+    note = models.approval_note(post)
+    if note:
+        print(f"{PROG}: warning: {note}; re-approve the post to fix it", file=sys.stderr)
     return 0
 
 

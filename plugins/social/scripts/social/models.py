@@ -7,6 +7,8 @@ strings written to ``queue.json``.
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
+import json
 import secrets
 from dataclasses import dataclass, field
 from enum import Enum
@@ -71,6 +73,7 @@ class Post:
     container_id: str = ""
     remote_id: str = ""
     error: str = ""
+    approved_hash: str = ""
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -89,6 +92,7 @@ KNOWN_FIELDS = frozenset(
         "container_id",
         "remote_id",
         "error",
+        "approved_hash",
     }
 )
 
@@ -125,6 +129,10 @@ def apply_transition(post: Post, target: Status, by: str, at: str | None = None)
     if not can_transition(current, target):
         raise TransitionError(f"post {post.id}: cannot move from {current.value} to {target.value}")
     post.status = target.value
+    if target is Status.APPROVED:
+        post.approved_hash = content_fingerprint(post)  # snapshot the content a human approved
+    elif target is Status.DRAFT:
+        post.approved_hash = ""  # back in draft: there is no approval
     post.history.append(HistoryEntry(at=at or now_iso(), status=target.value, by=by))
 
 
@@ -138,3 +146,28 @@ def is_valid_scheduled_at(value: str) -> bool:
     except ValueError:
         return False
     return parsed.tzinfo is not None and parsed.utcoffset() is not None
+
+
+def content_fingerprint(post: Post) -> str:
+    """A stable sha256 of the fields a human approves: kind, caption, alt_text, media, scheduled_at."""
+    payload = {
+        "kind": post.kind,
+        "caption": post.caption,
+        "alt_text": post.alt_text,
+        "media": list(post.media),
+        "scheduled_at": post.scheduled_at,
+    }
+    text = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def is_approval_valid(post: Post) -> bool:
+    """True when the post still matches the content a human approved (its ``approved_hash``)."""
+    return post.approved_hash != "" and post.approved_hash == content_fingerprint(post)
+
+
+def approval_note(post: Post) -> str:
+    """A short note for list/show: '' when fine, else 'approval void, content changed'."""
+    if post.approved_hash and not is_approval_valid(post):
+        return "approval void, content changed"
+    return ""

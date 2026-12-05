@@ -81,3 +81,31 @@ def test_post_defaults_are_a_draft_instagram_post() -> None:
     assert post.kind == "image"
     assert post.status == "draft"
     assert post.media == [] and post.history == []
+
+
+def test_approving_snapshots_the_content_and_a_change_voids_it() -> None:
+    post = Post(id="abcd1234", kind="image", caption="First", media=["m.jpg"])
+    models.apply_transition(post, Status.APPROVED, by="human")
+    assert post.approved_hash and models.is_approval_valid(post)
+    assert models.approval_note(post) == ""
+    post.caption = "Edited after approval"
+    assert not models.is_approval_valid(post)
+    assert models.approval_note(post) == "approval void, content changed"
+
+
+def test_unapproving_clears_the_approval() -> None:
+    post = Post(id="abcd1234")
+    models.apply_transition(post, Status.APPROVED, by="human")
+    models.apply_transition(post, Status.DRAFT, by="human")
+    assert post.approved_hash == ""
+    assert not models.is_approval_valid(post)
+    assert models.approval_note(post) == ""
+
+
+def test_fingerprint_covers_the_approved_fields_only() -> None:
+    post = Post(id="abcd1234", caption="same")
+    first = models.content_fingerprint(post)
+    post.status = "approved"  # status is not approved content
+    assert models.content_fingerprint(post) == first
+    post.caption = "different"
+    assert models.content_fingerprint(post) != first

@@ -83,8 +83,8 @@ def test_list_of_an_empty_queue_says_so(cli, tmp_path: Path) -> None:
 def test_the_scripts_use_the_standard_library_only() -> None:
     # Users run them with whatever python3 their machine has, with nothing installed.
     allowed = {
-        "__future__", "argparse", "json", "os", "shlex", "sys", "secrets", "datetime", "enum",
-        "dataclasses", "pathlib", "typing", "tempfile", "social",
+        "__future__", "argparse", "json", "os", "re", "shlex", "sys", "secrets", "datetime", "enum",
+        "dataclasses", "pathlib", "typing", "tempfile", "hashlib", "social",
     }
     for script in SCRIPTS.glob("*.py"):
         _assert_imports(script, allowed)
@@ -101,3 +101,15 @@ def _assert_imports(script: Path, allowed: set[str]) -> None:
         else:
             continue
         assert names <= allowed, f"{script.name} imports {names - allowed}"
+
+
+def test_changing_content_after_approval_voids_it(cli, tmp_path: Path) -> None:
+    cli("init")
+    post_id = cli("add", "--caption", "First caption").stdout.split()[2]
+    assert cli("approve", post_id).returncode == 0
+    queue_path = tmp_path / "queue.json"
+    data = json.loads(queue_path.read_text(encoding="utf-8"))
+    data["posts"][0]["caption"] = "Edited after approval"  # keep the old approved_hash
+    queue_path.write_text(json.dumps(data), encoding="utf-8")
+    assert "approval void, content changed" in cli("list").stdout
+    assert "approval void, content changed" in cli("show", post_id).stderr

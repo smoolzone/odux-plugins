@@ -104,3 +104,20 @@ def test_content_dir_resolution(tmp_path: Path) -> None:
     assert queue_store.content_dir(tmp_path, {"CLAUDE_PLUGIN_OPTION_CONTENT_DIR": "blog"}).name == "blog"
     # the Claude Code option wins over the fallback
     assert queue_store.content_dir(tmp_path, {"SOCIAL_CONTENT_DIR": "x", "CLAUDE_PLUGIN_OPTION_CONTENT_DIR": "y"}).name == "y"
+
+
+def test_approved_hash_round_trips(tmp_path: Path) -> None:
+    path = tmp_path / "queue.json"
+    path.write_text(
+        json.dumps({"version": 1, "posts": [{"id": "abcd1234", "approved_hash": "deadbeef"}]}), encoding="utf-8"
+    )
+    queue = queue_store.load(path)
+    assert queue.posts[0].approved_hash == "deadbeef"
+    queue_store.save(path, queue)
+    assert json.loads(path.read_text(encoding="utf-8"))["posts"][0]["approved_hash"] == "deadbeef"
+
+
+def test_missing_approved_hash_defaults_to_empty(tmp_path: Path) -> None:
+    path = tmp_path / "queue.json"
+    path.write_text(json.dumps({"version": 1, "posts": [{"id": "abcd1234"}]}), encoding="utf-8")
+    assert queue_store.load(path).posts[0].approved_hash == ""

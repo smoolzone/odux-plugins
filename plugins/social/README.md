@@ -53,10 +53,22 @@ Inside Claude Code, the `/social:draft`, `/social:queue` and `/social:approve` c
 
 ## Approval guard
 
-A `PreToolUse` hook watches every Bash command. When the command is `social_cli.py approve <id>`, the guard
-returns **ask**, so Claude Code shows the user the post's caption and scheduled time and asks them to
-confirm. If the guard cannot confirm the post — or fails for any reason — it **denies** (and the hook is
-configured to block on failure), because a published post cannot be undone.
+The approval guard is a `PreToolUse` hook. It:
+
+- **asks** the user to confirm any Bash command that runs `social_cli.py approve <id>` — the match is broad
+  and it still asks when the post can't be read — showing the caption and scheduled time;
+- **asks** for any other Bash command that touches `queue.json`;
+- **denies** any `Edit`/`Write`/`MultiEdit`/`NotebookEdit` of the queue file: queue changes go through
+  `social_cli.py`, never by editing the file.
+
+Approval is also tied to the content: `approve` stores a sha256 of the kind, caption, alt text, media and
+scheduled time. If any of those change afterwards the approval is void (`list` and `show` say
+"approval void, content changed"), and hand-off and publishing refuse it.
+
+**Requires Claude Code v2.1.295 or later** for the hook's `onFailure: "block"`; on older versions a guard that
+crashes lets the command through. The guard prevents mistakes — a slip, a stray edit, an over-eager model —
+not a determined process on the same machine that works around it. The real guarantee is the content hash
+plus a human approving on the record: even a bypassed hook cannot publish content a person did not approve.
 
 ## Roadmap
 
