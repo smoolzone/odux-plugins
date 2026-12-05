@@ -147,6 +147,21 @@ def test_social_graph_host_overrides_the_default_for_facebook_login() -> None:
     assert transport.requests[0].full_url.startswith("https://graph.facebook.com/")
 
 
+def test_adapter_from_env_prefers_the_secure_option_token() -> None:
+    transport = Recorder(_reply(200, {"id": "c1"}))
+    adapter = adapter_from_env({"CLAUDE_PLUGIN_OPTION_IG_ACCESS_TOKEN": "option-token",
+                                "IG_ACCESS_TOKEN": "env-token", "SOCIAL_IG_USER_ID": "u"}, transport=transport)
+    adapter.create_container(Post(id="p1", media=["https://x.test/a.jpg"]))
+    assert transport.requests[0].get_header("Authorization") == "Bearer option-token"
+
+
+def test_adapter_from_env_falls_back_to_the_env_token() -> None:
+    transport = Recorder(_reply(200, {"id": "c1"}))
+    adapter = adapter_from_env({"IG_ACCESS_TOKEN": "env-token", "SOCIAL_IG_USER_ID": "u"}, transport=transport)
+    adapter.create_container(Post(id="p1", media=["https://x.test/a.jpg"]))
+    assert transport.requests[0].get_header("Authorization") == "Bearer env-token"
+
+
 def test_media_publish_is_never_retried_on_a_lost_reply() -> None:
     # A lost reply must not trigger a second media_publish, which would post a second time.
     transport = Recorder((0, b"lost reply"))

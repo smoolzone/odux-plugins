@@ -187,9 +187,15 @@ def _as_int(value: object) -> int:
 
 def adapter_from_env(env: dict, *, transport: Optional[http.Transport] = None) -> InstagramAdapter:
     """Build an adapter from the environment; raises ``ValueError`` (never showing the token) on a missing setting."""
-    token = env.get("IG_ACCESS_TOKEN", "")
+    # Sensitive userConfig values live in secure storage and are exported to hook processes as
+    # CLAUDE_PLUGIN_OPTION_<KEY> (https://code.claude.com/docs/en/plugins/manifest-reference#reference-a-saved-value).
+    # Those variables are not present in the Bash tool's environment
+    # (https://code.claude.com/docs/en/plugins/manifest-reference#where-each-variable-resolves), so a shell-run CLI
+    # falls back to IG_ACCESS_TOKEN.
+    token = env.get("CLAUDE_PLUGIN_OPTION_IG_ACCESS_TOKEN") or env.get("IG_ACCESS_TOKEN", "")
     if not token:
-        raise ValueError("set IG_ACCESS_TOKEN (the Instagram access token) in the environment")
+        raise ValueError("set the Instagram access token: /plugin configure odux-social@odux (ig_access_token), "
+                         "or set IG_ACCESS_TOKEN for scripts and CI")
     user_id = env.get("CLAUDE_PLUGIN_OPTION_IG_USER_ID") or env.get("SOCIAL_IG_USER_ID") or ""
     if not user_id:
         raise ValueError("API mode needs ig_user_id (set it with /plugin configure); "

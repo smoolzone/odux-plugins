@@ -1,4 +1,4 @@
-# Social
+# ODUX Social
 
 Drafts Instagram posts in your voice and queues them for a human to approve. **A human approves every post.**
 No passwords, no browser automation, no unofficial APIs — ever.
@@ -14,10 +14,10 @@ No passwords, no browser automation, no unofficial APIs — ever.
 
 ```bash
 claude plugin marketplace add smoolzone/odux-plugins
-claude plugin install social@odux
+claude plugin install odux-social@odux
 ```
 
-Then set the plug-in's options with `/plugin configure social@odux`. Start with `social_cli.py init` in a
+Then set the plug-in's options with `/plugin configure odux-social@odux`. Start with `social_cli.py init` in a
 project to create the content folder.
 
 ## The content folder
@@ -54,8 +54,8 @@ python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py publish-due        # API m
 python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py report --days 7    # API mode: insights for recent posts
 ```
 
-Inside Claude Code, `/social:draft`, `/social:queue`, `/social:approve`, `/social:handoff` and `/social:report`
-drive these; `publish-due` runs from a terminal or a scheduled job.
+Inside Claude Code, `/odux-social:draft`, `/odux-social:queue`, `/odux-social:approve`, `/odux-social:handoff` and
+`/odux-social:report` drive these; `publish-due` runs from a terminal or a scheduled job.
 
 ## Handoff mode
 
@@ -74,10 +74,11 @@ anything.
 ## API mode
 
 API mode publishes through Instagram's official Graph API, using your own Meta app (professional accounts only).
-It needs a public https URL for every media file (Instagram fetches it), and `IG_ACCESS_TOKEN` in the
-environment. Requests go to `graph.instagram.com` (this plug-in uses Business Login for Instagram); a Facebook-Login
-app uses `graph.facebook.com` — set `SOCIAL_GRAPH_HOST=https://graph.facebook.com` to override. Set `ig_user_id`
-and `graph_api_version` with `/plugin configure`, then:
+It needs a public https URL for every media file (Instagram fetches it), and an access token: the `ig_access_token`
+setting (stored securely) or `IG_ACCESS_TOKEN` in the environment for scripts and CI. Requests go to
+`graph.instagram.com` (this plug-in uses Business Login for Instagram); a Facebook-Login app uses
+`graph.facebook.com` — set `SOCIAL_GRAPH_HOST=https://graph.facebook.com` to override. Set `ig_user_id`,
+`graph_api_version` and (securely) `ig_access_token` with `/plugin configure odux-social@odux`, then:
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py publish-due            # publish due posts
@@ -118,8 +119,12 @@ sends a post's caption and alt text, the **URLs** of its media (Instagram fetche
 skipped), and your access token, in the `Authorization: Bearer` header. That is all it sends. Drafting, approving,
 listing, and hand-off mode make no network requests at all.
 
-The token is read from `IG_ACCESS_TOKEN`; it is never written to a file, printed, or put in an error message
-(error text is redacted). Nothing is sent to ODUX or any other server.
+The token comes from the `ig_access_token` setting (stored in Claude Code's secure storage) or, for scripts and
+CI, from `IG_ACCESS_TOKEN`: the plug-in reads `CLAUDE_PLUGIN_OPTION_IG_ACCESS_TOKEN` first, then falls back to
+`IG_ACCESS_TOKEN`. (Claude Code exports saved values to hook processes as `CLAUDE_PLUGIN_OPTION_<KEY>`
+([manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference#reference-a-saved-value)); a CLI
+run through the shell uses the fallback.) The token is never written to a file, printed, or put in an error
+message (text is redacted). Nothing is sent to ODUX or any other server.
 
 **What is stored locally** (in your project, never uploaded): `queue.json` (the queue, each post's status and its
 history), `reports/<date>.md` (a report you asked for), `media/`, and `brand.md`. Nothing else is collected.

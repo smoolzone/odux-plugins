@@ -1,6 +1,6 @@
-# Social plug-in — live test checklist
+# ODUX Social plug-in — live test checklist
 
-A one-time, **human-run** test of the `social` plug-in against a **test** Meta app and a **throwaway** Instagram
+A one-time, **human-run** test of the `odux-social` plug-in against a **test** Meta app and a **throwaway** Instagram
 professional account, before tagging a release. Do not run this against a real customer account, a production
 Meta app, or the ODUX servers. If any step looks like it would act on your real account, stop.
 
@@ -15,7 +15,7 @@ shell environment — never commit it or paste it into a chat.
 - A **throwaway** Instagram professional (business or creator) account the test app may access.
 - Three **public `https://`** image URLs (one for the single image, two for the carousel). Instagram fetches media
   itself, so a local path will not work in API mode.
-- Claude Code with the `social` plug-in installed, and Python 3.9+.
+- Claude Code with the `odux-social` plug-in installed, and Python 3.9+.
 
 The `handoff` path needs no account or token and is covered by the unit tests; this checklist is about the API.
 
@@ -23,7 +23,7 @@ The `handoff` path needs no account or token and is covered by the unit tests; t
 
 ```bash
 mkdir ~/social-live-test && cd ~/social-live-test
-export PLUGIN=<the social plug-in folder; Claude Code's /plugin → social shows it>
+export PLUGIN=<the odux-social plug-in folder; Claude Code's /plugin → odux-social shows it>
 export CLAUDE_PLUGIN_OPTION_CONTENT_DIR=social
 python3 "$PLUGIN/scripts/social_cli.py" init
 ```
@@ -31,7 +31,7 @@ python3 "$PLUGIN/scripts/social_cli.py" init
 - [ ] `social/brand.md`, `social/media/` and `social/queue.json` were created.
 - [ ] Put a couple of lines in `social/brand.md` (voice, hashtags) so a draft reads in your voice.
 - [ ] Set the account id: `export CLAUDE_PLUGIN_OPTION_IG_USER_ID=<throwaway account id>` (or set it in
-      `/plugin configure social@odux`). Leave the API version at its default.
+      `/plugin configure odux-social@odux`). Leave the API version at its default.
 
 ## 2. Connect (a long-lived token)
 
@@ -43,6 +43,9 @@ that for a long-lived (60-day) token, server-side with your app secret:
 export IG_ACCESS_TOKEN=<long-lived token>
 ```
 
+- [ ] Or set it once in `/plugin configure odux-social@odux` under **Instagram access token** (`ig_access_token`,
+      stored securely). The plug-in reads `CLAUDE_PLUGIN_OPTION_IG_ACCESS_TOKEN` first, then falls back to
+      `IG_ACCESS_TOKEN`; a CLI run through the shell uses the fallback.
 - [ ] Requests go to `graph.instagram.com` (Business Login for Instagram). If your test app uses Facebook Login,
       also `export SOCIAL_GRAPH_HOST=https://graph.facebook.com`.
 - [ ] `echo "${IG_ACCESS_TOKEN:0:4}…"` shows only a prefix — the token lives in your shell, not a file.

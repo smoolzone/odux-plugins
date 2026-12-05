@@ -20,7 +20,7 @@ Claude Code, and put your ODUX key in `IA_API_KEY`. See the plug-in's [README](p
 | Plug-in | What it does |
 |---|---|
 | [`odux`](plugins/odux) | Sends whole reads of big files to a cheaper model through your ODUX gateway. The model you pay most for reads only what it edits, and every delegated call is priced and traced. |
-| [`social`](plugins/social) | Drafts Instagram posts in your voice and queues them for a human to approve, then publishes by hand-off or through Instagram's official API. |
+| [`odux-social`](plugins/social) | Drafts Instagram posts in your voice and queues them for a human to approve, then publishes by hand-off or through Instagram's official API. |
 
 ## Develop
 
