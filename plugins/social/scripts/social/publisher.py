@@ -3,6 +3,8 @@
 The guarantees, in order of importance:
 * only posts where ``models.is_api_publishable(post)`` is true start a new publish (approved, still-valid
   approval, not handed off by hand);
+* a due post whose media is not all public https URLs is skipped (it stays ``approved``) before it is moved to
+  ``publishing``, because the API cannot fetch local media;
 * a post already in ``publishing`` resumes from its saved ``container_id`` and never creates a second one;
 * the account's ``content_publishing_limit`` is read at run time (never hard-coded) and respected;
 * ``--dry-run`` prints the plan and calls the adapter for nothing.
@@ -30,7 +32,18 @@ class Outcome:
 
     published: list[str] = field(default_factory=list)
     failed: list[str] = field(default_factory=list)
+    skipped: list[str] = field(default_factory=list)
     stopped: str = ""
+
+
+def has_local_media(post: models.Post) -> bool:
+    """True when any media item is not a public https URL (API mode needs public https URLs)."""
+    return any(not item.startswith("https://") for item in post.media)
+
+
+def local_media_message(post: models.Post) -> str:
+    """The message shown when a due post is skipped because it has local (non-https) media."""
+    return f"post {post.id} has local media; host it at a public https URL or use handoff"
 
 
 def run(
@@ -49,11 +62,17 @@ def run(
     queue = queue_store.load(queue_path)
     now_dt = now or dt.datetime.now(dt.timezone.utc)
     in_flight = [p for p in queue.posts if p.status == models.Status.PUBLISHING.value]
-    to_start = [p for p in queue.posts if models.is_api_publishable(p) and _due(p, now_dt)]
+    due = [p for p in queue.posts if models.is_api_publishable(p) and _due(p, now_dt)]
+    local = [p for p in due if has_local_media(p)]
+    to_start = [p for p in due if not has_local_media(p)]
     outcome = Outcome()
+    for post in local:  # the API cannot fetch local media, so skip it before moving it to publishing
+        message = local_media_message(post)
+        out(message)
+        outcome.skipped.append(message)
 
     if dry_run:
-        _print_plan(in_flight, to_start, out)
+        _print_plan(in_flight, to_start, bool(local), out)
         return outcome
     if not in_flight and not to_start:
         return outcome
@@ -151,13 +170,14 @@ def _parse(value: str) -> dt.datetime:
     return dt.datetime.fromisoformat(value[:-1] + "+00:00" if value.endswith("Z") else value)
 
 
-def _print_plan(in_flight, to_start, out) -> None:
-    if not in_flight and not to_start:
+def _print_plan(in_flight, to_start, has_skip, out) -> None:
+    if not in_flight and not to_start and not has_skip:
         out("nothing is due")
         return
     for post in in_flight:
         out(f"would resume post {post.id} from container {post.container_id or '(needs a new one)'}")
     for post in to_start:
         out(f"would publish post {post.id} ({post.kind})")
-    out("would read the publishing limit before publishing")
+    if in_flight or to_start:
+        out("would read the publishing limit before publishing")
 

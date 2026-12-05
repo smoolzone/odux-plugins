@@ -160,3 +160,32 @@ def test_a_media_rejection_on_publish_marks_it_failed(tmp_path: Path) -> None:
     outcome = publisher.run(path, adapter, now=NOW)
     assert outcome.failed == ["p1"]
     assert queue_store.load(path).posts[0].status == "failed"
+
+
+def test_a_post_with_local_media_is_skipped_and_stays_approved(tmp_path: Path) -> None:
+    path = _queue(tmp_path, _approved(media=["media/photo.jpg"]))
+    adapter = FakeAdapter()
+    outcome = publisher.run(path, adapter, now=NOW, out=lambda _line: None)
+    assert outcome.skipped == ["post p1 has local media; host it at a public https URL or use handoff"]
+    assert outcome.published == [] and adapter.created == [] and adapter.published == []
+    assert adapter.limit_calls == 0  # nothing to publish, so the adapter is never called
+    assert queue_store.load(path).posts[0].status == "approved"  # not moved to publishing or failed
+
+
+def test_dry_run_shows_the_local_media_skip(tmp_path: Path) -> None:
+    adapter = FakeAdapter()
+    printed: list[str] = []
+    outcome = publisher.run(_queue(tmp_path, _approved(media=["media/photo.jpg"])), adapter,
+                            now=NOW, dry_run=True, out=printed.append)
+    assert "post p1 has local media; host it at a public https URL or use handoff" in printed
+    assert outcome.published == [] and adapter.created == [] and adapter.limit_calls == 0
+
+
+def test_a_local_post_is_skipped_while_an_https_post_publishes(tmp_path: Path) -> None:
+    local = _approved(id="p1", media=["media/a.jpg"])
+    remote = _approved(id="p2", media=["https://x.test/a.jpg"])
+    outcome = publisher.run(_queue(tmp_path, local, remote), FakeAdapter(), now=NOW, out=lambda _line: None)
+    assert outcome.published == ["p2"]
+    assert len(outcome.skipped) == 1 and "p1" in outcome.skipped[0]
+    statuses = {p.id: p.status for p in queue_store.load(tmp_path / "queue.json").posts}
+    assert statuses == {"p1": "approved", "p2": "published"}
