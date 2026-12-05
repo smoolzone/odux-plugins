@@ -74,6 +74,7 @@ class Post:
     remote_id: str = ""
     error: str = ""
     approved_hash: str = ""
+    handed_off_at: str = ""
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -93,6 +94,7 @@ KNOWN_FIELDS = frozenset(
         "remote_id",
         "error",
         "approved_hash",
+        "handed_off_at",
     }
 )
 
@@ -131,8 +133,10 @@ def apply_transition(post: Post, target: Status, by: str, at: str | None = None)
     post.status = target.value
     if target is Status.APPROVED:
         post.approved_hash = content_fingerprint(post)  # snapshot the content a human approved
+        post.handed_off_at = ""  # a fresh approval has not been handed off
     elif target is Status.DRAFT:
         post.approved_hash = ""  # back in draft: there is no approval
+        post.handed_off_at = ""  # ...and no handoff
     post.history.append(HistoryEntry(at=at or now_iso(), status=target.value, by=by))
 
 
@@ -170,4 +174,16 @@ def approval_note(post: Post) -> str:
     """A short note for list/show: '' when fine, else 'approval void, content changed'."""
     if post.approved_hash and not is_approval_valid(post):
         return "approval void, content changed"
+    return ""
+
+
+def is_api_publishable(post: Post) -> bool:
+    """True when an API publisher may post this: approved, still valid, and not handed off by hand."""
+    return post.status == Status.APPROVED.value and is_approval_valid(post) and not post.handed_off_at
+
+
+def handoff_note(post: Post) -> str:
+    """A short note for list/show: 'handed off, waiting for mark-posted' once handed off, else ''."""
+    if post.handed_off_at and post.status == Status.APPROVED.value:
+        return "handed off, waiting for mark-posted"
     return ""

@@ -25,7 +25,8 @@ def cli(tmp_path: Path):
     """Run ``social_cli.py`` as a subprocess, in ``tmp_path`` with the content dir set to "."."""
 
     def run(*args: str, content_dir: str = ".", cwd: Path | None = None) -> subprocess.CompletedProcess:
-        env = {**os.environ, "CLAUDE_PLUGIN_OPTION_CONTENT_DIR": content_dir}
+        # SOCIAL_NO_OPEN stops handoff from touching the real clipboard/browser during tests.
+        env = {**os.environ, "CLAUDE_PLUGIN_OPTION_CONTENT_DIR": content_dir, "SOCIAL_NO_OPEN": "1"}
         return subprocess.run(  # noqa: S603 - this interpreter and the plug-in's own script
             [sys.executable, str(CLI), *args],
             cwd=str(cwd or tmp_path),

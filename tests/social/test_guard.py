@@ -112,3 +112,35 @@ def test_the_hook_watches_bash_and_the_edit_tools_and_blocks_on_failure() -> Non
     (hook,) = entry["hooks"]
     assert hook["onFailure"] == "block"
     assert "guard.py" in hook["command"]
+
+
+def test_mark_posted_asks(guard, tmp_path: Path) -> None:
+    write_queue(tmp_path / "queue.json", [A_POST])
+    decision = _decision(guard("python3 social_cli.py mark-posted abcd1234"))
+    assert decision["permissionDecision"] == "ask"
+    assert "abcd1234" in decision["permissionDecisionReason"]
+    assert "post it by hand" in decision["permissionDecisionReason"]
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        'bash -c "python3 social_cli.py mark-posted abcd1234"',
+        "S=social_cli.py; python3 $S mark-posted abcd1234",
+        "python3 -m social_cli mark-posted abcd1234",
+    ],
+)
+def test_any_way_of_running_mark_posted_asks(guard, tmp_path: Path, command: str) -> None:
+    write_queue(tmp_path / "queue.json", [A_POST])
+    assert _decision(guard(command))["permissionDecision"] == "ask"
+
+
+def test_mark_posted_with_an_unknown_id_still_asks(guard, tmp_path: Path) -> None:
+    write_queue(tmp_path / "queue.json", [A_POST])
+    assert _decision(guard("social_cli.py mark-posted nope"))["permissionDecision"] == "ask"
+
+
+def test_a_queue_json_command_is_asked_even_if_it_mentions_social_cli(guard, tmp_path: Path) -> None:
+    write_queue(tmp_path / "queue.json", [A_POST])
+    decision = _decision(guard("sed -i '' 's/draft/approved/' social/queue.json # social_cli"))
+    assert decision["permissionDecision"] == "ask"

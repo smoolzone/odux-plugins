@@ -90,6 +90,7 @@ def post_from_dict(raw: Any) -> Post:
         remote_id=_string(raw, pid, "remote_id", default=""),
         error=_string(raw, pid, "error", default=""),
         approved_hash=_string(raw, pid, "approved_hash", default=""),
+        handed_off_at=_string(raw, pid, "handed_off_at", default=""),
         extra=extra,
     )
 
@@ -123,6 +124,7 @@ def post_to_dict(post: Post) -> dict:
         "remote_id": post.remote_id,
         "error": post.error,
         "approved_hash": post.approved_hash,
+        "handed_off_at": post.handed_off_at,
     }
     data.update(post.extra)
     return data

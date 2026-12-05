@@ -84,7 +84,7 @@ def test_the_scripts_use_the_standard_library_only() -> None:
     # Users run them with whatever python3 their machine has, with nothing installed.
     allowed = {
         "__future__", "argparse", "json", "os", "re", "shlex", "sys", "secrets", "datetime", "enum",
-        "dataclasses", "pathlib", "typing", "tempfile", "hashlib", "social",
+        "dataclasses", "pathlib", "typing", "tempfile", "hashlib", "platform", "subprocess", "social",
     }
     for script in SCRIPTS.glob("*.py"):
         _assert_imports(script, allowed)
@@ -113,3 +113,82 @@ def test_changing_content_after_approval_voids_it(cli, tmp_path: Path) -> None:
     queue_path.write_text(json.dumps(data), encoding="utf-8")
     assert "approval void, content changed" in cli("list").stdout
     assert "approval void, content changed" in cli("show", post_id).stderr
+
+
+def test_handoff_requires_an_approved_post(cli, tmp_path: Path) -> None:
+    cli("init")
+    post_id = cli("add", "--caption", "hi").stdout.split()[2]
+    done = cli("handoff", post_id, "--dry-run")
+    assert done.returncode == 2 and "not approved" in done.stderr
+
+
+def test_handoff_on_an_approved_post_prints_the_steps(cli, tmp_path: Path) -> None:
+    cli("init")
+    post_id = cli("add", "--caption", "Hello world").stdout.split()[2]
+    assert cli("approve", post_id).returncode == 0
+    done = cli("handoff", post_id, "--dry-run")
+    assert done.returncode == 0, done.stderr
+    assert "Next steps:" in done.stdout
+    assert "instagram.com" in done.stdout
+    assert "Hello world" in done.stdout  # a dry run prints the caption
+    assert f"mark-posted {post_id}" in done.stdout
+
+
+def test_handoff_refuses_when_the_approval_is_void(cli, tmp_path: Path) -> None:
+    cli("init")
+    post_id = cli("add", "--caption", "First").stdout.split()[2]
+    cli("approve", post_id)
+    queue_path = tmp_path / "queue.json"
+    data = json.loads(queue_path.read_text(encoding="utf-8"))
+    data["posts"][0]["caption"] = "Changed"  # keep the old approved_hash
+    queue_path.write_text(json.dumps(data), encoding="utf-8")
+    done = cli("handoff", post_id, "--dry-run")
+    assert done.returncode == 2 and "approval void" in done.stderr
+
+
+def test_mark_posted_records_a_published_post_with_its_url(cli, tmp_path: Path) -> None:
+    cli("init")
+    post_id = cli("add", "--caption", "hi").stdout.split()[2]
+    cli("approve", post_id)
+    done = cli("mark-posted", post_id, "--url", "https://instagram.com/p/xyz")
+    assert done.returncode == 0, done.stderr
+    data = json.loads(cli("show", post_id).stdout)
+    assert data["status"] == "published"
+    assert data["remote_id"] == "https://instagram.com/p/xyz"
+    assert [h["status"] for h in data["history"]] == ["approved", "publishing", "published"]
+
+
+def test_mark_posted_requires_an_approved_post(cli, tmp_path: Path) -> None:
+    cli("init")
+    post_id = cli("add", "--caption", "hi").stdout.split()[2]
+    done = cli("mark-posted", post_id)
+    assert done.returncode == 2 and "not approved" in done.stderr
+
+
+def test_mark_posted_twice_fails(cli, tmp_path: Path) -> None:
+    cli("init")
+    post_id = cli("add", "--caption", "hi").stdout.split()[2]
+    cli("approve", post_id)
+    assert cli("mark-posted", post_id).returncode == 0
+    assert cli("mark-posted", post_id).returncode == 2
+
+
+def test_handoff_records_the_time_and_list_shows_it(cli, tmp_path: Path) -> None:
+    cli("init")
+    post_id = cli("add", "--caption", "hi").stdout.split()[2]
+    cli("approve", post_id)
+    # A real handoff (not --dry-run) with SOCIAL_NO_OPEN set touches nothing but still records the time.
+    assert cli("handoff", post_id).returncode == 0
+    data = json.loads((tmp_path / "queue.json").read_text(encoding="utf-8"))
+    assert data["posts"][0]["handed_off_at"]  # recorded
+    assert "handed off, waiting for mark-posted" in cli("list").stdout
+
+
+def test_unapprove_clears_the_handoff(cli, tmp_path: Path) -> None:
+    cli("init")
+    post_id = cli("add", "--caption", "hi").stdout.split()[2]
+    cli("approve", post_id)
+    assert cli("handoff", post_id).returncode == 0
+    assert cli("unapprove", post_id).returncode == 0
+    data = json.loads((tmp_path / "queue.json").read_text(encoding="utf-8"))
+    assert data["posts"][0]["handed_off_at"] == ""

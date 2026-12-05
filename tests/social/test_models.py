@@ -109,3 +109,28 @@ def test_fingerprint_covers_the_approved_fields_only() -> None:
     assert models.content_fingerprint(post) == first
     post.caption = "different"
     assert models.content_fingerprint(post) != first
+
+
+def test_handoff_makes_it_unpublishable_by_api() -> None:
+    post = Post(id="abcd1234")
+    models.apply_transition(post, Status.APPROVED, by="human")
+    assert models.is_api_publishable(post)  # approved, still valid, not handed off
+    post.handed_off_at = models.now_iso()
+    assert not models.is_api_publishable(post)  # Phase 3 must skip a handed-off post
+    assert models.handoff_note(post) == "handed off, waiting for mark-posted"
+
+
+def test_unapproving_clears_the_handoff() -> None:
+    post = Post(id="abcd1234")
+    models.apply_transition(post, Status.APPROVED, by="human")
+    post.handed_off_at = models.now_iso()
+    models.apply_transition(post, Status.DRAFT, by="human")
+    assert post.handed_off_at == ""
+    assert models.handoff_note(post) == ""
+
+
+def test_api_publish_requires_a_valid_approval() -> None:
+    post = Post(id="abcd1234")
+    models.apply_transition(post, Status.APPROVED, by="human")
+    post.caption = "changed after approval"  # voids the approval
+    assert not models.is_api_publishable(post)
