@@ -1,0 +1,103 @@
+"""The CLI, tested from the outside: init, add, list, show, approve and unapprove."""
+
+from __future__ import annotations
+
+import ast
+import json
+from pathlib import Path
+
+from conftest import SCRIPTS
+
+
+def test_init_creates_the_content_folder(cli, tmp_path: Path) -> None:
+    done = cli("init")
+    assert done.returncode == 0, done.stderr
+    assert (tmp_path / "brand.md").exists()
+    assert (tmp_path / "media").is_dir()
+    queue = json.loads((tmp_path / "queue.json").read_text(encoding="utf-8"))
+    assert queue == {"version": 1, "posts": []}
+
+
+def test_init_is_idempotent_and_keeps_an_existing_brand(cli, tmp_path: Path) -> None:
+    (tmp_path / "brand.md").write_text("custom voice", encoding="utf-8")
+    assert cli("init").returncode == 0
+    assert (tmp_path / "brand.md").read_text(encoding="utf-8") == "custom voice"
+
+
+def test_add_then_list_then_show(cli, tmp_path: Path) -> None:
+    assert cli("init").returncode == 0
+    added = cli("add", "--kind", "image", "--caption", "Hello world", "--media", "media/p.jpg")
+    assert added.returncode == 0, added.stderr
+    post_id = added.stdout.split()[2]  # "added post <id> (image) as draft"
+
+    listed = cli("list")
+    assert post_id in listed.stdout and "draft" in listed.stdout and "Hello world" in listed.stdout
+
+    shown = cli("show", post_id)
+    data = json.loads(shown.stdout)
+    assert data["id"] == post_id and data["status"] == "draft" and data["media"] == ["media/p.jpg"]
+
+
+def test_approve_moves_draft_to_approved_and_records_a_human(cli, tmp_path: Path) -> None:
+    cli("init")
+    post_id = cli("add", "--caption", "hi").stdout.split()[2]
+    assert cli("approve", post_id).returncode == 0
+    data = json.loads(cli("show", post_id).stdout)
+    assert data["status"] == "approved"
+    assert data["history"] == [{"at": data["history"][0]["at"], "status": "approved", "by": "human"}]
+
+
+def test_approving_an_approved_post_fails(cli, tmp_path: Path) -> None:
+    cli("init")
+    post_id = cli("add", "--caption", "hi").stdout.split()[2]
+    assert cli("approve", post_id).returncode == 0
+    again = cli("approve", post_id)
+    assert again.returncode == 2 and "cannot move from approved to approved" in again.stderr
+
+
+def test_unapprove_sends_an_approved_post_back_to_draft(cli, tmp_path: Path) -> None:
+    cli("init")
+    post_id = cli("add", "--caption", "hi").stdout.split()[2]
+    cli("approve", post_id)
+    assert cli("unapprove", post_id).returncode == 0
+    assert json.loads(cli("show", post_id).stdout)["status"] == "draft"
+
+
+def test_approve_unknown_id_fails(cli, tmp_path: Path) -> None:
+    cli("init")
+    done = cli("approve", "nope")
+    assert done.returncode == 2 and "no post with id nope" in done.stderr
+
+
+def test_add_with_a_bad_scheduled_at_fails(cli, tmp_path: Path) -> None:
+    cli("init")
+    done = cli("add", "--caption", "hi", "--scheduled-at", "tomorrow")
+    assert done.returncode == 2 and "scheduled-at" in done.stderr
+
+
+def test_list_of_an_empty_queue_says_so(cli, tmp_path: Path) -> None:
+    cli("init")
+    assert "no posts yet" in cli("list").stdout
+
+
+def test_the_scripts_use_the_standard_library_only() -> None:
+    # Users run them with whatever python3 their machine has, with nothing installed.
+    allowed = {
+        "__future__", "argparse", "json", "os", "shlex", "sys", "secrets", "datetime", "enum",
+        "dataclasses", "pathlib", "typing", "tempfile", "social",
+    }
+    for script in SCRIPTS.glob("*.py"):
+        _assert_imports(script, allowed)
+    for script in (SCRIPTS / "social").glob("*.py"):
+        _assert_imports(script, allowed)
+
+
+def _assert_imports(script: Path, allowed: set[str]) -> None:
+    for node in ast.walk(ast.parse(script.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            names = {a.name.split(".")[0] for a in node.names}
+        elif isinstance(node, ast.ImportFrom):
+            names = {(node.module or "").split(".")[0]}
+        else:
+            continue
+        assert names <= allowed, f"{script.name} imports {names - allowed}"

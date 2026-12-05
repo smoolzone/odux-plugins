@@ -1,0 +1,140 @@
+"""The social plug-in's data model: a ``Post``, its statuses, and the only allowed transitions.
+
+Standard library only, Python 3.9+. Records are ``dataclasses``. The status values here are exactly the
+strings written to ``queue.json``.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import secrets
+from dataclasses import dataclass, field
+from enum import Enum
+from typing import Any
+
+PLATFORM = "instagram"
+KINDS = frozenset({"image", "carousel", "reel", "story"})
+
+# The current Instagram Graph API version, from
+# https://developers.facebook.com/docs/graph-api/changelog (v27.0, introduced 2026-11-04).
+GRAPH_API_VERSION = "v27.0"
+
+
+class Status(str, Enum):
+    """The lifecycle of a post."""
+
+    DRAFT = "draft"
+    APPROVED = "approved"
+    PUBLISHING = "publishing"
+    PUBLISHED = "published"
+    FAILED = "failed"
+
+
+STATUS_VALUES = frozenset(s.value for s in Status)
+
+# The only allowed moves. Anything else raises TransitionError. ``draft -> approved`` is additionally
+# human-only: the guard hook and the CLI (which records ``by: "human"``) are the only ways to reach it.
+ALLOWED_TRANSITIONS: dict[Status, frozenset[Status]] = {
+    Status.DRAFT: frozenset({Status.APPROVED}),
+    Status.APPROVED: frozenset({Status.DRAFT, Status.PUBLISHING}),
+    Status.PUBLISHING: frozenset({Status.PUBLISHED, Status.FAILED}),
+    Status.FAILED: frozenset({Status.DRAFT}),
+}
+
+
+class TransitionError(ValueError):
+    """A post moved between two statuses that are not allowed."""
+
+
+@dataclass
+class HistoryEntry:
+    """One status change: when it happened, what it became, and who did it."""
+
+    at: str  # ISO 8601 with a UTC offset
+    status: str
+    by: str
+
+
+@dataclass
+class Post:
+    """A queued Instagram post. ``extra`` holds unknown fields so they survive a save."""
+
+    id: str
+    platform: str = PLATFORM
+    kind: str = "image"
+    caption: str = ""
+    alt_text: str = ""
+    media: list[str] = field(default_factory=list)
+    scheduled_at: str = ""
+    status: str = Status.DRAFT.value
+    history: list[HistoryEntry] = field(default_factory=list)
+    container_id: str = ""
+    remote_id: str = ""
+    error: str = ""
+    extra: dict[str, Any] = field(default_factory=dict)
+
+
+# Fields the queue validates; anything else on a post is kept in ``extra``.
+KNOWN_FIELDS = frozenset(
+    {
+        "id",
+        "platform",
+        "kind",
+        "caption",
+        "alt_text",
+        "media",
+        "scheduled_at",
+        "status",
+        "history",
+        "container_id",
+        "remote_id",
+        "error",
+    }
+)
+
+
+@dataclass
+class Queue:
+    """The whole queue file: ``{"version": 1, "posts": [...]}``."""
+
+    version: int = 1
+    posts: list[Post] = field(default_factory=list)
+
+
+def new_post_id() -> str:
+    """A short random id for a post (8 hex characters)."""
+    return secrets.token_hex(4)
+
+
+def now_iso() -> str:
+    """The current time as ISO 8601 with a UTC offset, for history entries."""
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+
+
+def can_transition(current: Status, target: Status) -> bool:
+    """True when moving a post from ``current`` to ``target`` is allowed."""
+    return target in ALLOWED_TRANSITIONS.get(current, frozenset())
+
+
+def apply_transition(post: Post, target: Status, by: str, at: str | None = None) -> None:
+    """Move ``post`` to ``target`` and record the move in its history.
+
+    Raises ``TransitionError`` when the move is not allowed.
+    """
+    current = Status(post.status)
+    if not can_transition(current, target):
+        raise TransitionError(f"post {post.id}: cannot move from {current.value} to {target.value}")
+    post.status = target.value
+    post.history.append(HistoryEntry(at=at or now_iso(), status=target.value, by=by))
+
+
+def is_valid_scheduled_at(value: str) -> bool:
+    """True when ``value`` is empty or an ISO 8601 timestamp with a UTC offset."""
+    if value == "":
+        return True
+    text = value[:-1] + "+00:00" if value.endswith("Z") else value
+    try:
+        parsed = dt.datetime.fromisoformat(text)
+    except ValueError:
+        return False
+    return parsed.tzinfo is not None and parsed.utcoffset() is not None

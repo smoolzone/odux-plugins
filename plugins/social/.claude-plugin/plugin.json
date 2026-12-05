@@ -1,0 +1,44 @@
+{
+  "name": "social",
+  "displayName": "Social",
+  "version": "0.1.0",
+  "description": "Drafts Instagram posts in your voice and queues them for a human to approve; publish by hand-off or through Instagram's official API.",
+  "author": {
+    "name": "ODUX",
+    "url": "https://odux.io"
+  },
+  "keywords": [
+    "instagram",
+    "social",
+    "content",
+    "scheduling"
+  ],
+  "userConfig": {
+    "content_dir": {
+      "type": "string",
+      "title": "Content folder",
+      "description": "The folder in each project that holds brand.md, queue.json and media/. Relative to the project root.",
+      "default": "social"
+    },
+    "timezone": {
+      "type": "string",
+      "title": "Timezone",
+      "description": "IANA timezone used when deciding which posts are due, e.g. Europe/London.",
+      "default": "UTC"
+    },
+    "ig_user_id": {
+      "type": "string",
+      "title": "Instagram user ID",
+      "description": "The Instagram professional account to publish to. Leave empty for hand-off mode (you tap Share yourself)."
+    },
+    "graph_api_version": {
+      "type": "string",
+      "title": "Graph API version",
+      "description": "The Instagram Graph API version the plug-in calls.",
+      "default": "v27.0"
+    }
+  },
+  "license": "MIT",
+  "homepage": "https://odux.io",
+  "repository": "https://github.com/smoolzone/odux-plugins"
+}

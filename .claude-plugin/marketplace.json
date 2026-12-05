@@ -8,6 +8,12 @@
       "source": "./plugins/odux",
       "description": "Sends whole reads of big files to a cheaper model through your ODUX gateway, so the model you pay most for reads only what it edits.",
       "category": "cost"
+    },
+    {
+      "name": "social",
+      "source": "./plugins/social",
+      "description": "Drafts Instagram posts in your voice and queues them for a human to approve; publish by hand-off or through Instagram's official API.",
+      "category": "social"
     }
   ]
 }

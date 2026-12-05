@@ -1,0 +1,18 @@
+{
+  "description": "A human must approve every post: `social_cli.py approve` asks the user to confirm, and the guard denies if it cannot (publishing can't be undone).",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}\"/scripts/social/guard.py",
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}
