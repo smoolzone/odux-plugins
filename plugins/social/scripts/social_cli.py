@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Entry point for the social plug-in: argparse only; the work lives in the ``social`` package.
 
-Commands: init, add, list, show, approve, unapprove. Run ``python3 social_cli.py <command> --help``.
+Commands: init, add, list, show, approve, unapprove, handoff, mark-posted. Run ``python3 social_cli.py <command> --help``.
 Only ``approve`` can move a post to ``approved``, and it always records ``by: "human"``; the approval
 guard hook asks the user to confirm before Claude Code may run it.
 """
@@ -14,7 +14,7 @@ import os
 import sys
 from pathlib import Path
 
-from social import models, queue_store
+from social import handoff, models, queue_store
 
 PROG = "social_cli.py"
 
@@ -63,6 +63,14 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p_unapprove = sub.add_parser("unapprove", help="send an approved post back to draft")
     p_unapprove.add_argument("id")
+
+    p_handoff = sub.add_parser("handoff", help="copy the caption and open the media folder and Instagram")
+    p_handoff.add_argument("id")
+    p_handoff.add_argument("--dry-run", action="store_true", help="print what would happen; open nothing")
+
+    p_mark = sub.add_parser("mark-posted", help="mark an approved post as published after you post it by hand")
+    p_mark.add_argument("id")
+    p_mark.add_argument("--url", default="", help="the URL of the published post")
     return parser
 
 
@@ -148,6 +156,74 @@ def _move(root: Path, post_id: str, target: models.Status, verb: str) -> int:
     return 0
 
 
+def _require_handoff_ready(post: models.Post) -> str | None:
+    """The reason a post cannot be handed off, or None when it is approved with a valid approval."""
+    if post.status != models.Status.APPROVED.value:
+        return f"post {post.id} is {post.status}, not approved; a human must approve it first"
+    if not models.is_approval_valid(post):
+        return f"post {post.id}: approval void, content changed; unapprove and re-approve it"
+    return None
+
+
+def _handoff(root: Path, post_id: str, dry_run: bool) -> int:
+    queue = _load(root)
+    post = _find(queue, post_id)
+    if post is None:
+        print(f"{PROG}: no post with id {post_id}; run `{PROG} list` to see the ids", file=sys.stderr)
+        return 2
+    reason = _require_handoff_ready(post)
+    if reason:
+        print(f"{PROG}: {reason}", file=sys.stderr)
+        return 2
+
+    folder = handoff.media_folder(root, post.media)
+    if dry_run:
+        print("would copy the caption to the clipboard")
+        if folder:
+            print(f"would open {folder}")
+        print(f"would open {handoff.INSTAGRAM_URL}")
+        print("caption:")
+        print(post.caption)
+    else:
+        tool = handoff.copy_to_clipboard(post.caption)
+        if tool:
+            print(f"caption copied to the clipboard ({tool})")
+        else:
+            print("caption (copy it yourself):")
+            print(post.caption)
+        if folder and handoff.open_target(str(folder)):
+            print(f"opened {folder}")
+        if handoff.open_target(handoff.INSTAGRAM_URL):
+            print(f"opened {handoff.INSTAGRAM_URL}")
+
+    print()
+    print("Next steps:")
+    print("1. In Instagram, create a new post and choose the media from the folder.")
+    print("2. Paste the caption and post it.")
+    print(f"3. When it is live, run: {PROG} mark-posted {post.id} --url <the post url>")
+    return 0
+
+
+def _mark_posted(root: Path, post_id: str, url: str) -> int:
+    queue = _load(root)
+    post = _find(queue, post_id)
+    if post is None:
+        print(f"{PROG}: no post with id {post_id}; run `{PROG} list` to see the ids", file=sys.stderr)
+        return 2
+    reason = _require_handoff_ready(post)
+    if reason:
+        print(f"{PROG}: {reason}", file=sys.stderr)
+        return 2
+    # The transition table has no approved -> published, so record the move through publishing.
+    models.apply_transition(post, models.Status.PUBLISHING, by="human")
+    models.apply_transition(post, models.Status.PUBLISHED, by="human")
+    if url:
+        post.remote_id = url
+    queue_store.save(root / "queue.json", queue)
+    print(f"marked {post.id} as published" + (f" ({url})" if url else ""))
+    return 0
+
+
 def main(argv: list[str] | None = None, *, cwd: str | Path | None = None,
          env: dict[str, str] | None = None) -> int:
     """Parse arguments and dispatch to a command, resolving the content folder from ``cwd`` and ``env``."""
@@ -166,6 +242,10 @@ def main(argv: list[str] | None = None, *, cwd: str | Path | None = None,
             return _move(root, args.id, models.Status.APPROVED, "approved")
         if args.command == "unapprove":
             return _move(root, args.id, models.Status.DRAFT, "sent back to draft")
+        if args.command == "handoff":
+            return _handoff(root, args.id, args.dry_run)
+        if args.command == "mark-posted":
+            return _mark_posted(root, args.id, args.url)
     except queue_store.QueueError as exc:
         print(f"{PROG}: {exc}", file=sys.stderr)
         return 2

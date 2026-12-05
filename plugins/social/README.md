@@ -47,9 +47,23 @@ python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py list
 python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py show <id>
 python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py approve <id>     # asks the user to confirm
 python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py unapprove <id>
+python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py handoff <id>     # copies the caption, opens the folder + Instagram
+python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py mark-posted <id> --url <post url>
 ```
 
-Inside Claude Code, the `/social:draft`, `/social:queue` and `/social:approve` commands drive these.
+Inside Claude Code, the `/social:draft`, `/social:queue`, `/social:approve` and `/social:handoff` commands
+drive these.
+
+## Handoff mode
+
+Handoff mode works for any Instagram account, with no API and no password. `handoff <id>` copies the caption to
+the clipboard (`pbcopy` on macOS, `clip` on Windows, `wl-copy`/`xclip` on Linux; if none is available it prints
+the caption), opens the media folder and `https://www.instagram.com/`, and prints three steps. You create the
+post and tap Share. When it is live, `mark-posted <id> --url <url>` records it as `published`.
+
+Only `approved` posts with a still-valid approval can be handed off. `handoff` and `mark-posted` refuse a post
+whose content changed since it was approved ("approval void, content changed"). Add `--dry-run` to `handoff` to
+see what it would do without opening anything.
 
 ## Approval guard
 
