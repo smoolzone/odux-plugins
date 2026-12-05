@@ -64,6 +64,8 @@ def run(
         return outcome
     remaining = (limit.total - limit.used) if limit.total else None
 
+    # In-flight posts are resumed without re-checking is_approval_valid: the container already holds the
+    # content that was approved when it was created, so a later approval check cannot change what it holds.
     start_ids = {p.id for p in to_start}
     for post in in_flight + to_start:
         if remaining is not None and remaining <= 0:
@@ -106,7 +108,13 @@ def _publish_one(queue_path, queue, post, adapter, poll_timeout, poll_interval, 
     if not post.container_id:  # resume uses the saved container; a fresh post creates one
         post.container_id = adapter.create_container(post)
         queue_store.save(queue_path, queue)  # the container id is saved before anything is published
-    _wait_until_finished(adapter, post.container_id, poll_timeout, poll_interval, sleep, clock)
+    status = _wait_for_container(adapter, post.container_id, poll_timeout, poll_interval, sleep, clock)
+    if status == "PUBLISHED":
+        # It already went out on an earlier run (a lost reply). Record it; never publish it a second time.
+        models.apply_transition(post, models.Status.PUBLISHED, by="publisher")
+        post.error = ""
+        queue_store.save(queue_path, queue)
+        return
     remote_id = adapter.publish(post.container_id)
     models.apply_transition(post, models.Status.PUBLISHED, by="publisher")
     post.remote_id = remote_id
@@ -114,13 +122,14 @@ def _publish_one(queue_path, queue, post, adapter, poll_timeout, poll_interval, 
     queue_store.save(queue_path, queue)
 
 
-def _wait_until_finished(adapter, container_id, timeout, interval, sleep, clock) -> None:
+def _wait_for_container(adapter, container_id, timeout, interval, sleep, clock) -> str:
+    """Wait until the container is FINISHED or already PUBLISHED; return that status. ERROR/EXPIRED raise."""
     deadline = clock() + timeout
     wait = interval
     while True:
         status = adapter.container_status(container_id)
-        if status == "FINISHED":
-            return
+        if status in ("FINISHED", "PUBLISHED"):
+            return status
         if status in ("ERROR", "EXPIRED"):
             raise PublishError(f"container {container_id} ended as {status}",
                                hint="the media was rejected or the container expired; fix it and try again",

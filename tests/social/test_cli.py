@@ -227,3 +227,11 @@ def test_publish_due_dry_run_skips_a_handed_off_post(cli, tmp_path: Path) -> Non
     assert post_id not in done.stdout
     assert "nothing is due" in done.stdout
 
+
+def test_show_notes_a_published_post_with_no_media_id(cli, tmp_path: Path) -> None:
+    cli("init")
+    post_id = cli("add", "--caption", "hi").stdout.split()[2]
+    cli("approve", post_id)
+    assert cli("mark-posted", post_id).returncode == 0  # no --url, so remote_id stays empty
+    assert "media id is unknown" in cli("show", post_id).stderr
+

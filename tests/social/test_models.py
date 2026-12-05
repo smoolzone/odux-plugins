@@ -134,3 +134,10 @@ def test_api_publish_requires_a_valid_approval() -> None:
     models.apply_transition(post, Status.APPROVED, by="human")
     post.caption = "changed after approval"  # voids the approval
     assert not models.is_api_publishable(post)
+
+
+def test_published_note_when_the_media_id_is_unknown() -> None:
+    post = Post(id="p1", status="published", remote_id="")
+    assert models.published_note(post) == "published, but the media id is unknown"
+    post.remote_id = "17900000000000000"
+    assert models.published_note(post) == ""

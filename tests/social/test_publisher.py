@@ -131,3 +131,32 @@ def test_a_fatal_error_leaves_the_post_for_a_later_resume(tmp_path: Path) -> Non
     outcome = publisher.run(path, adapter, now=NOW)
     assert outcome.failed == [] and outcome.stopped
     assert queue_store.load(path).posts[0].status == "publishing"  # retryable, not lost
+
+
+def test_resume_when_already_published_marks_it_without_publishing(tmp_path: Path) -> None:
+    post = _approved()
+    post.status = "publishing"
+    post.container_id = "saved-container"
+    adapter = FakeAdapter(status="PUBLISHED")
+    outcome = publisher.run(_queue(tmp_path, post), adapter, now=NOW)
+    assert outcome.published == ["p1"]
+    assert adapter.published == []  # media_publish was never called
+    reloaded = queue_store.load(tmp_path / "queue.json").posts[0]
+    assert reloaded.status == "published" and reloaded.remote_id == ""
+
+
+def test_a_server_error_on_publish_keeps_it_publishing(tmp_path: Path) -> None:
+    path = _queue(tmp_path, _approved())
+    adapter = FakeAdapter(publish_error=PublishError("could not confirm", hint="retry", fatal=True, unknown=True))
+    outcome = publisher.run(path, adapter, now=NOW)
+    assert outcome.failed == [] and outcome.stopped
+    reloaded = queue_store.load(path).posts[0]
+    assert reloaded.status == "publishing" and reloaded.container_id  # kept for the next run
+
+
+def test_a_media_rejection_on_publish_marks_it_failed(tmp_path: Path) -> None:
+    path = _queue(tmp_path, _approved())
+    adapter = FakeAdapter(publish_error=PublishError("media rejected", hint="fix it", fatal=False))
+    outcome = publisher.run(path, adapter, now=NOW)
+    assert outcome.failed == ["p1"]
+    assert queue_store.load(path).posts[0].status == "failed"

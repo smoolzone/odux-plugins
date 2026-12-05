@@ -60,11 +60,15 @@ class InstagramAdapter:
         return str(reply.get("status_code", ""))
 
     def publish(self, container_id: str) -> str:
-        """Publish a finished container and return the media id."""
-        reply = self._call("POST", f"{self._user_id}/media_publish", form={"creation_id": container_id})
+        """Publish a finished container and return the media id.
+
+        Never retried: if the publish succeeded but the reply was lost, a retry would post a second time.
+        """
+        reply = self._call("POST", f"{self._user_id}/media_publish", form={"creation_id": container_id}, retries=0)
         media_id = reply.get("id")
         if not media_id:
-            raise PublishError("media_publish returned no media id", hint="try again", fatal=False)
+            raise PublishError("media_publish returned no media id", hint="run publish-due again", fatal=True,
+                               unknown=True)
         return str(media_id)
 
     def publishing_limit(self) -> Limit:
@@ -99,10 +103,12 @@ class InstagramAdapter:
         form = {"media_type": "CAROUSEL", "children": ",".join(children), "caption": post.caption}
         return _container_id(self._call("POST", f"{self._user_id}/media", form=form))
 
-    def _call(self, method: str, path: str, *, params: Optional[dict] = None, form: Optional[dict] = None) -> dict:
+    def _call(self, method: str, path: str, *, params: Optional[dict] = None, form: Optional[dict] = None,
+              retries: int = http.DEFAULT_RETRIES) -> dict:
         try:
             return http.request_json(f"{self._base}/{path}", method=method, params=params, form=form,
-                                     token=self._token, transport=self._transport, sleep=self._sleep)
+                                     token=self._token, transport=self._transport, sleep=self._sleep,
+                                     retries=retries)
         except http.HttpError as exc:
             raise _to_publish_error(exc) from exc
 
@@ -127,8 +133,11 @@ def _container_id(reply: dict) -> str:
 
 def _to_publish_error(exc: http.HttpError) -> PublishError:
     """Map a Graph API error to a PublishError that tells the user what to do."""
-    if exc.status == 0:
-        return PublishError(f"network error: {exc}", hint="check the network and try again", fatal=True)
+    if exc.status == 0 or exc.status >= 500:
+        return PublishError(
+            f"could not confirm the Instagram request: {exc}",
+            hint="the post may or may not have gone out; run publish-due again and it will check before publishing",
+            fatal=True, unknown=True)
     if exc.code == 190 or exc.status == 401:
         return PublishError("the Instagram access token is missing, expired or invalid",
                             hint="refresh the long-lived token and update IG_ACCESS_TOKEN (tokens last 60 days)",

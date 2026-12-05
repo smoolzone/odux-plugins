@@ -20,12 +20,18 @@ class Limit(NamedTuple):
 
 
 class PublishError(Exception):
-    """A publish step failed. ``hint`` is the next step for the user; ``fatal`` stops the whole run."""
+    """A publish step failed.
 
-    def __init__(self, message: str, *, hint: str = "", fatal: bool = False) -> None:
+    ``hint`` is the next step for the user; ``fatal`` stops the whole run; ``unknown`` means we could not tell
+    whether the publish actually happened (a lost reply, a timeout or a server error), so it must never be
+    marked failed and must never be retried blindly.
+    """
+
+    def __init__(self, message: str, *, hint: str = "", fatal: bool = False, unknown: bool = False) -> None:
         super().__init__(message)
         self.hint = hint
         self.fatal = fatal
+        self.unknown = unknown
 
     def user_message(self) -> str:
         """The message to show the user, with the hint appended when there is one."""

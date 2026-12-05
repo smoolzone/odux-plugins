@@ -128,3 +128,12 @@ def test_adapter_from_env_needs_an_ig_user_id() -> None:
 
 def test_adapter_from_env_builds_an_adapter() -> None:
     assert adapter_from_env({"IG_ACCESS_TOKEN": "x", "SOCIAL_IG_USER_ID": "u"}).platform == "instagram"
+
+
+def test_media_publish_is_never_retried_on_a_lost_reply() -> None:
+    # A lost reply must not trigger a second media_publish, which would post a second time.
+    transport = Recorder((0, b"lost reply"))
+    with pytest.raises(PublishError) as exc:
+        _adapter(transport).publish("c1")
+    assert len(transport.requests) == 1  # tried exactly once
+    assert exc.value.fatal and exc.value.unknown
