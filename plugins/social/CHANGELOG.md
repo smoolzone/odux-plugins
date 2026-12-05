@@ -31,6 +31,11 @@ hand-off or through Instagram's official Graph API.
 - **Workflow template.** `templates/publish-due.yml` for scheduled publishing from a project's own repository
   (documented, not installed).
 
+### Fixed
+
+- The Graph API host defaults to `graph.instagram.com` (Business Login for Instagram); `SOCIAL_GRAPH_HOST`
+  overrides it to `graph.facebook.com` for Facebook-Login apps.
+
 ### Security
 
 - The Instagram access token comes only from `IG_ACCESS_TOKEN`, never touches a file, and is redacted from every

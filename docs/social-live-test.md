@@ -43,6 +43,8 @@ that for a long-lived (60-day) token, server-side with your app secret:
 export IG_ACCESS_TOKEN=<long-lived token>
 ```
 
+- [ ] Requests go to `graph.instagram.com` (Business Login for Instagram). If your test app uses Facebook Login,
+      also `export SOCIAL_GRAPH_HOST=https://graph.facebook.com`.
 - [ ] `echo "${IG_ACCESS_TOKEN:0:4}…"` shows only a prefix — the token lives in your shell, not a file.
 
 ## 3. Approve an image post (the guard must ask)

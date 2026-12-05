@@ -16,7 +16,12 @@ from social import http, models
 from social.adapters.base import INSIGHT_METRICS, Limit, PublishError
 from social.models import Post
 
-DEFAULT_HOST = "https://graph.facebook.com"
+# This plug-in uses Business Login for Instagram (Instagram User tokens), whose host is graph.instagram.com. A
+# Facebook-Login app uses graph.facebook.com; SOCIAL_GRAPH_HOST overrides the host for those setups. See the
+# "Host URL" rows at:
+# * https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/content_publishing_limit.md
+# * https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-media/insights
+DEFAULT_HOST = "https://graph.instagram.com"
 
 # Meta error codes/subcodes (from the error-codes reference above) mapped to what the user should do.
 _MEDIA_CODES = {36000, 36001, 36003, 36004}
