@@ -14,6 +14,12 @@
       "source": "./plugins/social",
       "description": "Drafts Instagram posts in your voice and queues them for a human to approve; publish by hand-off or through Instagram's official API.",
       "category": "social"
+    },
+    {
+      "name": "odux-social-pro",
+      "source": "./plugins/social-pro",
+      "description": "The hosted ODUX Social: drafts, media upload and a human approval page on social.odux.io, published from the server while your laptop is closed. Instagram first, more platforms coming.",
+      "category": "social"
     }
   ]
 }

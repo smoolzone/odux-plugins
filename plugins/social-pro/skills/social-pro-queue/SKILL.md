@@ -1,0 +1,33 @@
+---
+name: social-pro-queue
+description: Show and manage the user's ODUX Social posts on the hosted service (list, read, edit a draft, cancel, publishing limit). Use when the user asks what is queued, scheduled, or wants to change or withdraw a post.
+---
+
+# The queue on ODUX Social
+
+All of this goes through the **odux-social** MCP server. There is no tool that approves or publishes: that is the
+human's job on the approval page.
+
+## What is there
+
+- **`list_posts`** → the user's posts (id, status, kind, caption, scheduledAt).
+- **`get_post`** → one post in full: caption, media, `approvalValid`, any error, `remoteId` once published.
+
+Statuses: `draft` → `pending_approval` → `approved` → `publishing` → `published`, or `failed`.
+
+## Changing a draft
+
+- **`update_post`** edits a **draft only**. Once a post is `pending_approval` it belongs to the reviewer, and once it is
+  `approved` it is locked; to change it the human sends it back to draft on the approval page first.
+- **`cancel_post`** withdraws a post that is `pending_approval` or `approved`, back to `draft`. A post already
+  `publishing` or `published` cannot be pulled back — tell the user that plainly.
+
+## How much room is left
+
+- **`publishing_limit`** reads Instagram's content-publishing limit now: `{ used, total, remaining }`. When `remaining`
+  is 0, the server will not publish until the quota resets; say so instead of promising a publish time.
+
+## Show it
+
+Present the queue as a short table (id, status, when). Do not paste whole captions unless the user asks for one post.
+If a post is `failed` or shows an `error`, read it back to the user and suggest the fix (usually media or a reconnect).
