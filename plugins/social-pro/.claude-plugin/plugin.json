@@ -1,0 +1,43 @@
+{
+  "name": "odux-social-pro",
+  "displayName": "ODUX Social Pro",
+  "version": "0.1.0",
+  "description": "The hosted ODUX Social: drafts, media upload and a human approval page on social.odux.io, published from the server while your laptop is closed. Instagram first, more platforms coming.",
+  "author": {
+    "name": "ODUX",
+    "url": "https://odux.io"
+  },
+  "keywords": [
+    "instagram",
+    "social",
+    "scheduling",
+    "hosted"
+  ],
+  "userConfig": {
+    "cloud_url": {
+      "type": "string",
+      "title": "ODUX Social address",
+      "description": "The MCP endpoint of your ODUX Social cloud. Leave the default unless you run your own instance.",
+      "default": "https://social.odux.io/mcp"
+    },
+    "access_token": {
+      "type": "string",
+      "title": "ODUX Social token",
+      "description": "Your personal access token from ODUX Social (mint one while signed in). Stored securely by Claude Code and sent as the Authorization header; never put it in a file.",
+      "sensitive": true
+    }
+  },
+  "mcpServers": {
+    "odux-social": {
+      "type": "http",
+      "url": "${user_config.cloud_url}",
+      "headers": {
+        "Authorization": "Bearer ${user_config.access_token}"
+      }
+    }
+  },
+  "license": "MIT",
+  "homepage": "https://odux.io",
+  "privacyPolicyUrl": "https://github.com/smoolzone/odux-plugins/blob/main/plugins/social-pro/README.md#data-and-privacy",
+  "repository": "https://github.com/smoolzone/odux-plugins"
+}
