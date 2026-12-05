@@ -1,0 +1,154 @@
+"""Publish due posts through an Adapter: only API-publishable posts, resume in-flight ones, never duplicate.
+
+The guarantees, in order of importance:
+* only posts where ``models.is_api_publishable(post)`` is true start a new publish (approved, still-valid
+  approval, not handed off by hand);
+* a post already in ``publishing`` resumes from its saved ``container_id`` and never creates a second one;
+* the account's ``content_publishing_limit`` is read at run time (never hard-coded) and respected;
+* ``--dry-run`` prints the plan and calls the adapter for nothing.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable, Optional
+
+from social import models, queue_store
+from social.adapters.base import Adapter, Limit, PublishError
+
+DEFAULT_POLL_TIMEOUT = 300.0
+DEFAULT_POLL_INTERVAL = 5.0
+_MAX_INTERVAL = 30.0
+
+
+@dataclass
+class Outcome:
+    """What a publish-due run did."""
+
+    published: list[str] = field(default_factory=list)
+    failed: list[str] = field(default_factory=list)
+    stopped: str = ""
+
+
+def run(
+    queue_path: str | Path,
+    adapter: Optional[Adapter],
+    *,
+    now: Optional[dt.datetime] = None,
+    dry_run: bool = False,
+    poll_timeout: float = DEFAULT_POLL_TIMEOUT,
+    poll_interval: float = DEFAULT_POLL_INTERVAL,
+    sleep: Callable[[float], None] = time.sleep,
+    clock: Callable[[], float] = time.monotonic,
+    out: Callable[[str], None] = print,
+) -> Outcome:
+    """Publish (or resume) the posts that are due. Dry-run prints the plan and calls nothing."""
+    queue = queue_store.load(queue_path)
+    now_dt = now or dt.datetime.now(dt.timezone.utc)
+    in_flight = [p for p in queue.posts if p.status == models.Status.PUBLISHING.value]
+    to_start = [p for p in queue.posts if models.is_api_publishable(p) and _due(p, now_dt)]
+    outcome = Outcome()
+
+    if dry_run:
+        _print_plan(in_flight, to_start, out)
+        return outcome
+    if not in_flight and not to_start:
+        return outcome
+    assert adapter is not None
+
+    limit = _read_limit(adapter, outcome)
+    if limit is None:
+        return outcome
+    remaining = (limit.total - limit.used) if limit.total else None
+
+    start_ids = {p.id for p in to_start}
+    for post in in_flight + to_start:
+        if remaining is not None and remaining <= 0:
+            outcome.stopped = f"publishing limit reached ({limit.used}/{limit.total})"
+            break
+        if post.id in start_ids:
+            models.apply_transition(post, models.Status.PUBLISHING, by="publisher")
+            queue_store.save(queue_path, queue)
+        try:
+            _publish_one(queue_path, queue, post, adapter, poll_timeout, poll_interval, sleep, clock)
+            outcome.published.append(post.id)
+            if remaining is not None:
+                remaining -= 1
+        except PublishError as exc:
+            post.error = exc.user_message()
+            if exc.fatal:  # token/rate limit: leave the status for a later resume, and stop the run
+                queue_store.save(queue_path, queue)
+                outcome.stopped = exc.user_message()
+                break
+            if post.status == models.Status.PUBLISHING.value:
+                models.apply_transition(post, models.Status.FAILED, by="publisher")
+            queue_store.save(queue_path, queue)
+            outcome.failed.append(post.id)
+    return outcome
+
+
+def _read_limit(adapter: Adapter, outcome: Outcome) -> Optional[Limit]:
+    try:
+        limit = adapter.publishing_limit()
+    except PublishError as exc:
+        outcome.stopped = exc.user_message()
+        return None
+    if limit.total and limit.used >= limit.total:
+        outcome.stopped = f"publishing limit reached ({limit.used}/{limit.total}); nothing published"
+        return None
+    return limit
+
+
+def _publish_one(queue_path, queue, post, adapter, poll_timeout, poll_interval, sleep, clock) -> None:
+    if not post.container_id:  # resume uses the saved container; a fresh post creates one
+        post.container_id = adapter.create_container(post)
+        queue_store.save(queue_path, queue)  # the container id is saved before anything is published
+    _wait_until_finished(adapter, post.container_id, poll_timeout, poll_interval, sleep, clock)
+    remote_id = adapter.publish(post.container_id)
+    models.apply_transition(post, models.Status.PUBLISHED, by="publisher")
+    post.remote_id = remote_id
+    post.error = ""
+    queue_store.save(queue_path, queue)
+
+
+def _wait_until_finished(adapter, container_id, timeout, interval, sleep, clock) -> None:
+    deadline = clock() + timeout
+    wait = interval
+    while True:
+        status = adapter.container_status(container_id)
+        if status == "FINISHED":
+            return
+        if status in ("ERROR", "EXPIRED"):
+            raise PublishError(f"container {container_id} ended as {status}",
+                               hint="the media was rejected or the container expired; fix it and try again",
+                               fatal=False)
+        if clock() >= deadline:
+            raise PublishError(f"container {container_id} was not ready within {timeout:.0f}s",
+                               hint="its status is still unknown; run publish-due again", fatal=True)
+        sleep(wait)
+        wait = min(wait * 1.5, _MAX_INTERVAL)
+
+
+def _due(post: models.Post, now: dt.datetime) -> bool:
+    if not post.scheduled_at:
+        return True
+    return _parse(post.scheduled_at) <= now
+
+
+def _parse(value: str) -> dt.datetime:
+    return dt.datetime.fromisoformat(value[:-1] + "+00:00" if value.endswith("Z") else value)
+
+
+def _print_plan(in_flight, to_start, out) -> None:
+    if not in_flight and not to_start:
+        out("nothing is due")
+        return
+    for post in in_flight:
+        out(f"would resume post {post.id} from container {post.container_id or '(needs a new one)'}")
+    for post in to_start:
+        out(f"would publish post {post.id} ({post.kind})")
+    out("would read the publishing limit before publishing")
+

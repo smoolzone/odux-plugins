@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Entry point for the social plug-in: argparse only; the work lives in the ``social`` package.
 
-Commands: init, add, list, show, approve, unapprove, handoff, mark-posted. Run ``python3 social_cli.py <command> --help``.
+Commands: init, add, list, show, approve, unapprove, handoff, mark-posted, publish-due. Run ``python3 social_cli.py <command> --help``.
 Only ``approve`` can move a post to ``approved``, and it always records ``by: "human"``; the approval
 guard hook asks the user to confirm before Claude Code may run it.
 """
@@ -14,7 +14,8 @@ import os
 import sys
 from pathlib import Path
 
-from social import handoff, models, queue_store
+from social import handoff, models, publisher, queue_store
+from social.adapters import instagram
 
 PROG = "social_cli.py"
 
@@ -71,6 +72,13 @@ def _build_parser() -> argparse.ArgumentParser:
     p_mark = sub.add_parser("mark-posted", help="mark an approved post as published after you post it by hand")
     p_mark.add_argument("id")
     p_mark.add_argument("--url", default="", help="the URL of the published post")
+
+    p_pub = sub.add_parser("publish-due", help="publish approved posts that are due, through Instagram's API")
+    p_pub.add_argument("--dry-run", action="store_true", help="print what would happen; call nothing")
+    p_pub.add_argument("--poll-timeout", type=float, default=publisher.DEFAULT_POLL_TIMEOUT,
+                       help="seconds to wait for a container to be ready")
+    p_pub.add_argument("--poll-interval", type=float, default=publisher.DEFAULT_POLL_INTERVAL,
+                       help="seconds between container status checks")
     return parser
 
 
@@ -229,10 +237,33 @@ def _mark_posted(root: Path, post_id: str, url: str) -> int:
     return 0
 
 
+def _publish_due(root: Path, args: argparse.Namespace, env: dict[str, str]) -> int:
+    queue_path = root / "queue.json"
+    if args.dry_run:  # dry-run calls nothing, so it needs no token and no account
+        publisher.run(queue_path, None, dry_run=True,
+                      poll_timeout=args.poll_timeout, poll_interval=args.poll_interval)
+        return 0
+    try:
+        adapter = instagram.adapter_from_env(env)
+    except ValueError as exc:
+        print(f"{PROG}: {exc}", file=sys.stderr)
+        return 2
+    outcome = publisher.run(queue_path, adapter, dry_run=False,
+                            poll_timeout=args.poll_timeout, poll_interval=args.poll_interval)
+    published = f": {', '.join(outcome.published)}" if outcome.published else ""
+    print(f"published {len(outcome.published)}{published}")
+    if outcome.failed:
+        print(f"failed: {', '.join(outcome.failed)}", file=sys.stderr)
+    if outcome.stopped:
+        print(f"stopped: {outcome.stopped}", file=sys.stderr)
+    return 0
+
+
 def main(argv: list[str] | None = None, *, cwd: str | Path | None = None,
          env: dict[str, str] | None = None) -> int:
     """Parse arguments and dispatch to a command, resolving the content folder from ``cwd`` and ``env``."""
     args = _build_parser().parse_args(argv)
+    env = os.environ if env is None else env
     root = queue_store.content_dir(cwd, env)
     try:
         if args.command == "init":
@@ -251,6 +282,8 @@ def main(argv: list[str] | None = None, *, cwd: str | Path | None = None,
             return _handoff(root, args.id, args.dry_run)
         if args.command == "mark-posted":
             return _mark_posted(root, args.id, args.url)
+        if args.command == "publish-due":
+            return _publish_due(root, args, env)
     except queue_store.QueueError as exc:
         print(f"{PROG}: {exc}", file=sys.stderr)
         return 2
