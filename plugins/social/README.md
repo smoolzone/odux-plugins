@@ -109,6 +109,22 @@ not installed for you.
 metrics because insights need a media id. `impressions` is deprecated and the `total_*`/`views` metrics are
 Facebook-Login-only or in development, so they are not used.
 
+## Data and privacy
+
+The plug-in talks only to Instagram's Graph API, and only when you publish or ask for a report.
+
+**What leaves your machine, and where:** to the Graph API host only — `graph.instagram.com` by default, or the
+host set in `SOCIAL_GRAPH_HOST` (for example `https://graph.facebook.com` for a Facebook-Login app) — the plug-in
+sends a post's caption and alt text, the **URLs** of its media (Instagram fetches the files itself; local files are
+skipped), and your access token, in the `Authorization: Bearer` header. That is all it sends. Drafting, approving,
+listing, and hand-off mode make no network requests at all.
+
+The token is read from `IG_ACCESS_TOKEN`; it is never written to a file, printed, or put in an error message
+(error text is redacted). Nothing is sent to ODUX or any other server.
+
+**What is stored locally** (in your project, never uploaded): `queue.json` (the queue, each post's status and its
+history), `reports/<date>.md` (a report you asked for), `media/`, and `brand.md`. Nothing else is collected.
+
 ## Approval guard
 
 The approval guard is a `PreToolUse` hook. It:
@@ -143,8 +159,9 @@ claude plugin validate plugins/social
 
 The scripts use only Python's standard library and run on Python 3.9 or later.
 
-Before releasing, run the [live test checklist](../../docs/social-live-test.md) once against a test Meta app and a
-throwaway Instagram professional account. Changes are listed in the [changelog](CHANGELOG.md).
+Before releasing, run the [live test checklist](https://github.com/smoolzone/odux-plugins/blob/main/docs/social-live-test.md)
+once against a test Meta app and a throwaway Instagram professional account. Changes are listed in the
+[changelog](CHANGELOG.md).
 
 ## License
 

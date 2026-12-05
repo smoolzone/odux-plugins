@@ -1,7 +1,8 @@
 """A tiny JSON HTTP client over urllib: retries transient failures with backoff and never leaks the token.
 
-The access token travels only in the request. Every error message is redacted, so the token can never be
-printed, logged or put in an exception. Tests inject a ``transport`` so nothing hits the network.
+The access token travels in the ``Authorization: Bearer`` header, never in the URL. Every error message is
+redacted, so the token can never be printed, logged or put in an exception. Tests inject a ``transport`` so
+nothing hits the network.
 """
 
 from __future__ import annotations
@@ -68,11 +69,11 @@ def request_json(
 
 def _build(url: str, method: str, params: Optional[dict], form: Optional[dict], token: str) -> urllib.request.Request:
     query = dict(params or {})
-    if token:
-        query["access_token"] = token
     full = url + ("?" + urllib.parse.urlencode(query) if query else "")
     data = None
     headers = {}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"  # the token never goes in the URL
     if form is not None:
         data = urllib.parse.urlencode(form).encode("utf-8")
         headers["Content-Type"] = "application/x-www-form-urlencoded"
