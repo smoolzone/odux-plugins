@@ -25,12 +25,13 @@ class Recorder:
         return self.replies.pop(0)
 
 
-def test_returns_json_and_sends_the_token_as_a_query_param() -> None:
+def test_sends_the_token_in_the_authorization_header_not_the_url() -> None:
     transport = Recorder(_reply(200, {"id": "1"}))
     assert http.request_json("https://x.test/media", token="SECRET", transport=transport) == {"id": "1"}
     (request,) = transport.requests
     assert request.method == "GET"
-    assert "access_token=SECRET" in request.full_url
+    assert request.get_header("Authorization") == "Bearer SECRET"
+    assert "SECRET" not in request.full_url  # the token never appears in the URL
 
 
 def test_retries_transient_errors_with_backoff() -> None:

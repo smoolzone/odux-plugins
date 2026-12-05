@@ -31,6 +31,12 @@ hand-off or through Instagram's official Graph API.
 - **Workflow template.** `templates/publish-due.yml` for scheduled publishing from a project's own repository
   (documented, not installed).
 
+### Changed
+
+- The access token is sent in the `Authorization: Bearer` header, never in the URL.
+- The README has a "Data and privacy" section listing exactly what is sent, where it goes, and what is stored
+  locally.
+
 ### Fixed
 
 - The Graph API host defaults to `graph.instagram.com` (Business Login for Instagram); `SOCIAL_GRAPH_HOST`
