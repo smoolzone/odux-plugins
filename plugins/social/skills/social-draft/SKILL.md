@@ -29,7 +29,7 @@ hashtags. If it does not exist, ask the user for their voice before drafting.
 When the caption is ready, add it to the queue (never publish or approve):
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py add \
+python3 "${CLAUDE_PLUGIN_ROOT:-${SOCIAL_PLUGIN_ROOT}}"/scripts/social_cli.py add \
   --kind image \
   --caption "..." \
   --alt-text "..." \

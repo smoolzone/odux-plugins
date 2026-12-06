@@ -3,6 +3,20 @@
 All notable changes to the `social` plug-in are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [semantic versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-06
+
+### Added
+
+- **A portable human gate in the CLI.** `approve` and `mark-posted` now ask a human to confirm — an interactive
+  prompt, or `--yes` / `SOCIAL_NO_CONFIRM` for a scripted run after a person has reviewed — and refuse in a
+  non-interactive shell. So the human-approval guarantee no longer depends on the Claude Code hook alone.
+- **Runs outside Claude Code.** The skills and commands read `${CLAUDE_PLUGIN_ROOT:-${SOCIAL_PLUGIN_ROOT}}`, and every
+  option can come from a `SOCIAL_*` environment variable, so the CLI works with any agent that can run `python3`.
+
+### Changed
+
+- The README documents running without Claude Code: the `SOCIAL_*` settings and the confirmation prompt.
+
 ## [0.1.0] - 2026-12-05
 
 First release. Drafts Instagram posts in your voice, queues them for a human to approve, then publishes by

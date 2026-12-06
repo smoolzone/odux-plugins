@@ -8,7 +8,7 @@ description: Summarise how published Instagram posts are doing (reach, likes, co
 Run:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py report --days 7
+python3 "${CLAUDE_PLUGIN_ROOT:-${SOCIAL_PLUGIN_ROOT}}"/scripts/social_cli.py report --days 7
 ```
 
 It writes `<content_dir>/reports/<date>.md` with, for each post published in the last N days, its reach, likes,
