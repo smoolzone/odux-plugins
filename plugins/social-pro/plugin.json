@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "odux-social-pro",
+  "version": "0.2.0",
+  "description": "The hosted ODUX Social: drafts, media upload and a human approval page on social.odux.io, published from the server while your laptop is closed. Instagram first, more platforms coming.",
+  "author": {
+    "name": "ODUX",
+    "url": "https://odux.io"
+  },
+  "homepage": "https://odux.io",
+  "repository": "https://github.com/smoolzone/odux-plugins",
+  "license": "MIT",
+  "keywords": [
+    "instagram",
+    "social",
+    "scheduling",
+    "hosted"
+  ]
+}

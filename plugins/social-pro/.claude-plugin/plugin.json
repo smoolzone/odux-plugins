@@ -1,7 +1,7 @@
 {
   "name": "odux-social-pro",
   "displayName": "ODUX Social Pro",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The hosted ODUX Social: drafts, media upload and a human approval page on social.odux.io, published from the server while your laptop is closed. Instagram first, more platforms coming.",
   "author": {
     "name": "ODUX",
