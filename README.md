@@ -21,6 +21,7 @@ Claude Code, and put your ODUX key in `IA_API_KEY`. See the plug-in's [README](p
 |---|---|
 | [`odux`](plugins/odux) | Sends whole reads of big files to a cheaper model through your ODUX gateway. The model you pay most for reads only what it edits, and every delegated call is priced and traced. |
 | [`social`](plugins/social) | Drafts Instagram posts in your voice and queues them for a human to approve, then publishes by hand-off or through Instagram's official API. |
+| [`social-pro`](plugins/social-pro) | The hosted ODUX Social: drafts, media upload and a human approval page on social.odux.io, published from the server while your laptop is closed. |
 
 ## Develop
 

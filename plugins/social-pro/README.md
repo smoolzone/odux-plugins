@@ -22,10 +22,27 @@ locally and nothing to keep updated.
 
 1. Install the plug-in from the ODUX marketplace (`/plugin`).
 2. Configure it once (`/plugin configure odux-social-pro@odux`):
-   - **ODUX Social token** — mint one while signed in at `https://social.odux.io/mcp/tokens` (it is shown once). Stored
+   - **ODUX Social token** — mint one while signed in at `https://social.odux.io/tokens` (it is shown once). Stored
      securely by Claude Code and sent as `Authorization: Bearer …`; never put it in a file.
    - **ODUX Social address** — leave `https://social.odux.io/mcp` unless you run your own instance.
 3. On `https://social.odux.io`, sign in with Google and press **Connect Instagram** once.
+
+## Install on other clients
+
+The four skills and the `odux-social` MCP server are portable. The Claude Code plug-in wires the token in for you; on
+other clients you add the server yourself and paste the token the same way.
+
+1. Mint a personal access token while signed in at `https://social.odux.io/tokens` (it is shown once).
+2. Add the MCP server — **Streamable HTTP** at `https://social.odux.io/mcp` — with the header
+   `Authorization: Bearer <token>`:
+   - **Codex / ChatGPT** — install this repo's portable package (root `plugin.json` + `mcp.json`) and connect the
+     `odux-social` server in the app.
+   - **Cursor** — **Settings → MCP**, add a Streamable HTTP server with the URL and the `Authorization: Bearer <token>`
+     header.
+   - **VS Code / GitHub Copilot** — add it in `.vscode/mcp.json`:
+     `{"servers":{"odux-social":{"type":"http","url":"https://social.odux.io/mcp","headers":{"Authorization":"Bearer <token>"}}}}`.
+3. The four skills (`social-pro-draft`, `social-pro-queue`, `social-pro-approval`, `social-pro-report`) describe the
+   same workflow on every client; approval stays a signed-in human's action at `https://social.odux.io/approval`.
 
 ## What the skills do
 
@@ -68,7 +85,7 @@ hashed personal access token. Instagram tokens are encrypted at rest and are nev
 What this plug-in does **not** do: no hooks run, no scripts are executed on your machine, nothing is read from your
 files unless you ask it to upload a file you chose. Requests to the service are plain HTTPS.
 
-Removing access: revoke the token at `https://social.odux.io/mcp/tokens`, and disconnect Instagram on the same site.
+Removing access: revoke the token at `https://social.odux.io/tokens`, and disconnect Instagram on the same site.
 
 [Privacy](https://github.com/smoolzone/odux-plugins/blob/main/plugins/social-pro/README.md#data-and-privacy).
 
