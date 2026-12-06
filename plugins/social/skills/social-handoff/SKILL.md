@@ -14,7 +14,7 @@ human taps Share.
    when it is not). Then run:
 
    ```bash
-   python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py handoff <id>
+   python3 "${CLAUDE_PLUGIN_ROOT:-${SOCIAL_PLUGIN_ROOT}}"/scripts/social_cli.py handoff <id>
    ```
 
    It copies the caption to the clipboard, opens the media folder and `https://www.instagram.com/`, and prints
@@ -23,7 +23,7 @@ human taps Share.
 3. When the human says it is live, record it:
 
    ```bash
-   python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py mark-posted <id> --url <post url>
+   python3 "${CLAUDE_PLUGIN_ROOT:-${SOCIAL_PLUGIN_ROOT}}"/scripts/social_cli.py mark-posted <id> --url <post url>
    ```
 
 ## Rules

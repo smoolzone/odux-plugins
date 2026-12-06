@@ -42,20 +42,35 @@ The only moves allowed are: `draft → approved` (human only), `approved → dra
 Run the CLI from a project folder:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py init
-python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py add --kind image --caption "..." --media media/photo.jpg
-python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py list
-python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py show <id>
-python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py approve <id>     # asks the user to confirm
-python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py unapprove <id>
-python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py handoff <id>     # copies the caption, opens the folder + Instagram
-python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py mark-posted <id> --url <post url>
-python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py publish-due        # API mode: publish approved posts that are due
-python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py report --days 7    # API mode: insights for recent posts
+python3 "${CLAUDE_PLUGIN_ROOT:-${SOCIAL_PLUGIN_ROOT}}"/scripts/social_cli.py init
+python3 "${CLAUDE_PLUGIN_ROOT:-${SOCIAL_PLUGIN_ROOT}}"/scripts/social_cli.py add --kind image --caption "..." --media media/photo.jpg
+python3 "${CLAUDE_PLUGIN_ROOT:-${SOCIAL_PLUGIN_ROOT}}"/scripts/social_cli.py list
+python3 "${CLAUDE_PLUGIN_ROOT:-${SOCIAL_PLUGIN_ROOT}}"/scripts/social_cli.py show <id>
+python3 "${CLAUDE_PLUGIN_ROOT:-${SOCIAL_PLUGIN_ROOT}}"/scripts/social_cli.py approve <id>     # asks you to confirm (--yes to skip)
+python3 "${CLAUDE_PLUGIN_ROOT:-${SOCIAL_PLUGIN_ROOT}}"/scripts/social_cli.py unapprove <id>
+python3 "${CLAUDE_PLUGIN_ROOT:-${SOCIAL_PLUGIN_ROOT}}"/scripts/social_cli.py handoff <id>     # copies the caption, opens the folder + Instagram
+python3 "${CLAUDE_PLUGIN_ROOT:-${SOCIAL_PLUGIN_ROOT}}"/scripts/social_cli.py mark-posted <id> --url <post url>
+python3 "${CLAUDE_PLUGIN_ROOT:-${SOCIAL_PLUGIN_ROOT}}"/scripts/social_cli.py publish-due        # API mode: publish approved posts that are due
+python3 "${CLAUDE_PLUGIN_ROOT:-${SOCIAL_PLUGIN_ROOT}}"/scripts/social_cli.py report --days 7    # API mode: insights for recent posts
 ```
 
 Inside Claude Code, `/social:draft`, `/social:queue`, `/social:approve`, `/social:handoff` and `/social:report`
 drive these; `publish-due` runs from a terminal or a scheduled job.
+
+## Running without Claude Code
+
+The plug-in is standard-library Python, so it runs anywhere with `python3`. The skills and the CLI are the portable
+part; the Claude-specific pieces are the approval-guard hook and the slash commands.
+
+- **Where the scripts are.** In Claude Code, `${CLAUDE_PLUGIN_ROOT}` points at the plug-in folder. Elsewhere, set
+  `SOCIAL_PLUGIN_ROOT` to the folder that holds `scripts/` (for example `.../odux-plugins/plugins/social`); the
+  commands above read `${CLAUDE_PLUGIN_ROOT:-${SOCIAL_PLUGIN_ROOT}}`.
+- **Options from the environment.** Instead of `/plugin configure`, set `SOCIAL_CONTENT_DIR` (default `social`),
+  `SOCIAL_IG_USER_ID` (the professional account id), `SOCIAL_GRAPH_API_VERSION` (default `v27.0`) and, in API mode,
+  `IG_ACCESS_TOKEN` and optionally `SOCIAL_GRAPH_HOST`.
+- **The human gate travels.** `approve` and `mark-posted` ask a human to confirm: on Claude Code the approval-guard
+  hook asks; elsewhere the CLI asks in the terminal and refuses in a non-interactive shell. Pass `--yes` (or set
+  `SOCIAL_NO_CONFIRM=1`) only for a scripted run, after a person has reviewed the post.
 
 ## Handoff mode
 
@@ -80,8 +95,8 @@ app uses `graph.facebook.com` — set `SOCIAL_GRAPH_HOST=https://graph.facebook.
 and `graph_api_version` with `/plugin configure`, then:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py publish-due            # publish due posts
-python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/social_cli.py publish-due --dry-run  # print the plan, call nothing
+python3 "${CLAUDE_PLUGIN_ROOT:-${SOCIAL_PLUGIN_ROOT}}"/scripts/social_cli.py publish-due            # publish due posts
+python3 "${CLAUDE_PLUGIN_ROOT:-${SOCIAL_PLUGIN_ROOT}}"/scripts/social_cli.py publish-due --dry-run  # print the plan, call nothing
 ```
 
 `publish-due` only starts posts where `is_api_publishable` is true (approved, still-valid approval, not handed

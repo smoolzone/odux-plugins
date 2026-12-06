@@ -27,12 +27,15 @@ def cli(tmp_path: Path):
     def run(*args: str, content_dir: str = ".", cwd: Path | None = None,
             extra_env: dict | None = None) -> subprocess.CompletedProcess:
         # SOCIAL_NO_OPEN stops handoff from touching the real clipboard/browser during tests.
-        env = {**os.environ, "CLAUDE_PLUGIN_OPTION_CONTENT_DIR": content_dir, "SOCIAL_NO_OPEN": "1"}
+        # SOCIAL_NO_CONFIRM stands in for a human who has reviewed the post; the confirmation tests unset it.
+        env = {**os.environ, "CLAUDE_PLUGIN_OPTION_CONTENT_DIR": content_dir,
+               "SOCIAL_NO_OPEN": "1", "SOCIAL_NO_CONFIRM": "1"}
         env.update(extra_env or {})
         return subprocess.run(  # noqa: S603 - this interpreter and the plug-in's own script
             [sys.executable, str(CLI), *args],
             cwd=str(cwd or tmp_path),
             env=env,
+            stdin=subprocess.DEVNULL,  # never a TTY: the confirmation gate must fail closed in tests
             capture_output=True,
             text=True,
         )

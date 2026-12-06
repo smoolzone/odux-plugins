@@ -1,7 +1,7 @@
 {
   "name": "social",
   "displayName": "Social",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Drafts Instagram posts in your voice and queues them for a human to approve; publish by hand-off or through Instagram's official API.",
   "author": {
     "name": "ODUX",

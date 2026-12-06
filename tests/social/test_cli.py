@@ -247,3 +247,41 @@ def test_report_needs_an_ig_user_id(cli, tmp_path: Path) -> None:
     done = cli("report", extra_env={"IG_ACCESS_TOKEN": "x"})
     assert done.returncode == 2 and "ig_user_id" in done.stderr
 
+def test_approve_without_a_human_confirmation_fails_closed(cli, tmp_path: Path) -> None:
+    cli("init")
+    post_id = cli("add", "--caption", "hi").stdout.split()[2]
+    # No --yes, no SOCIAL_NO_CONFIRM and stdin is not a TTY: the CLI must refuse rather than approve.
+    done = cli("approve", post_id, extra_env={"SOCIAL_NO_CONFIRM": "", "CLAUDE_PLUGIN_ROOT": ""})
+    assert done.returncode == 2 and "must confirm" in done.stderr
+    assert json.loads(cli("show", post_id).stdout)["status"] == "draft"
+
+
+def test_approve_with_yes_needs_no_prompt(cli, tmp_path: Path) -> None:
+    cli("init")
+    post_id = cli("add", "--caption", "hi").stdout.split()[2]
+    done = cli("approve", post_id, "--yes", extra_env={"SOCIAL_NO_CONFIRM": "", "CLAUDE_PLUGIN_ROOT": ""})
+    assert done.returncode == 0, done.stderr
+    assert json.loads(cli("show", post_id).stdout)["status"] == "approved"
+
+
+def test_approve_under_claude_skips_the_prompt(cli, tmp_path: Path) -> None:
+    cli("init")
+    post_id = cli("add", "--caption", "hi").stdout.split()[2]
+    # Under Claude Code the guard hook has already asked the human, so the CLI does not ask again.
+    done = cli("approve", post_id, extra_env={"SOCIAL_NO_CONFIRM": "", "CLAUDE_PLUGIN_ROOT": "/plugin"})
+    assert done.returncode == 0, done.stderr
+    assert json.loads(cli("show", post_id).stdout)["status"] == "approved"
+
+
+def test_mark_posted_requires_a_human_confirmation(cli, tmp_path: Path) -> None:
+    cli("init")
+    post_id = cli("add", "--caption", "hi").stdout.split()[2]
+    cli("approve", post_id)
+    refused = cli("mark-posted", post_id, extra_env={"SOCIAL_NO_CONFIRM": "", "CLAUDE_PLUGIN_ROOT": ""})
+    assert refused.returncode == 2 and "must confirm" in refused.stderr
+    assert json.loads(cli("show", post_id).stdout)["status"] == "approved"
+    ok = cli("mark-posted", post_id, "--url", "https://instagram.com/p/x", "--yes",
+             extra_env={"SOCIAL_NO_CONFIRM": "", "CLAUDE_PLUGIN_ROOT": ""})
+    assert ok.returncode == 0, ok.stderr
+    assert json.loads(cli("show", post_id).stdout)["status"] == "published"
+

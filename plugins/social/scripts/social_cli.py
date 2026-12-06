@@ -2,8 +2,9 @@
 """Entry point for the social plug-in: argparse only; the work lives in the ``social`` package.
 
 Commands: init, add, list, show, approve, unapprove, handoff, mark-posted, publish-due, report. Run ``python3 social_cli.py <command> --help``.
-Only ``approve`` can move a post to ``approved``, and it always records ``by: "human"``; the approval
-guard hook asks the user to confirm before Claude Code may run it.
+Only ``approve`` can move a post to ``approved``, and it always records ``by: "human"``. A human must confirm an
+``approve`` or ``mark-posted``: on Claude Code the guard hook asks, and everywhere else the CLI asks (or pass
+``--yes`` / set ``SOCIAL_NO_CONFIRM`` for a scripted run after a human has reviewed).
 """
 
 from __future__ import annotations
@@ -40,6 +41,8 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p_approve = sub.add_parser("approve", help="approve a draft post (a human must confirm)")
     p_approve.add_argument("id")
+    p_approve.add_argument("--yes", action="store_true",
+                           help="skip the confirmation prompt (only after you have reviewed the post)")
 
     p_unapprove = sub.add_parser("unapprove", help="send an approved post back to draft")
     p_unapprove.add_argument("id")
@@ -51,6 +54,8 @@ def _build_parser() -> argparse.ArgumentParser:
     p_mark = sub.add_parser("mark-posted", help="mark an approved post as published after you post it by hand")
     p_mark.add_argument("id")
     p_mark.add_argument("--url", default="", help="the URL of the published post")
+    p_mark.add_argument("--yes", action="store_true",
+                        help="skip the confirmation prompt (only after you have posted it yourself)")
 
     p_pub = sub.add_parser("publish-due", help="publish approved posts that are due, through Instagram's API")
     p_pub.add_argument("--dry-run", action="store_true", help="print what would happen; call nothing")
@@ -70,6 +75,38 @@ def _load(root: Path) -> models.Queue:
 
 def _find(queue: models.Queue, post_id: str) -> models.Post | None:
     return next((p for p in queue.posts if p.id == post_id), None)
+
+
+def _confirmation_details(post: models.Post) -> str:
+    when = post.scheduled_at or "not scheduled"
+    caption = " ".join(post.caption.split())
+    if len(caption) > 200:
+        caption = caption[:197] + "..."
+    return f'post {post.id} ({post.kind}) - caption: "{caption}" - scheduled for {when}'
+
+
+def _human_confirmed(post: models.Post, args: argparse.Namespace, env: dict[str, str], verb: str) -> bool:
+    """True when a human has confirmed an ``approve`` or ``mark-posted`` action.
+
+    The confirmation comes from, in order: an explicit ``--yes``, the ``SOCIAL_NO_CONFIRM`` flag (scripted runs), the
+    Claude Code approval-guard hook (which already asked the human), or an interactive prompt. Without any of those it
+    fails closed: a model must not approve a post, or record one as posted, on its own.
+    """
+    if getattr(args, "yes", False) or env.get("SOCIAL_NO_CONFIRM"):
+        return True
+    if env.get("CLAUDE_PLUGIN_ROOT"):
+        # The Claude Code hook (guard.py) already asked the human; do not ask twice.
+        return True
+    print(_confirmation_details(post))
+    if not sys.stdin.isatty():
+        print(f"{PROG}: refusing: a human must confirm this {verb.lower()}. Re-run with --yes after reviewing, "
+              "or run it in a terminal and answer the prompt.", file=sys.stderr)
+        return False
+    try:
+        answer = input(f"{verb} this post? [y/N] ").strip().lower()
+    except EOFError:
+        return False
+    return answer in ("y", "yes")
 
 
 def _init(root: Path) -> int:
@@ -142,6 +179,18 @@ def _move(root: Path, post_id: str, target: models.Status, verb: str) -> int:
     return 0
 
 
+def _approve(root: Path, args: argparse.Namespace, env: dict[str, str]) -> int:
+    """Approve a draft post after a human confirms. On Claude the hook asks; elsewhere the CLI asks."""
+    queue = _load(root)
+    post = _find(queue, args.id)
+    if post is None:
+        print(f"{PROG}: no post with id {args.id}; run `{PROG} list` to see the ids", file=sys.stderr)
+        return 2
+    if not _human_confirmed(post, args, env, "Approve"):
+        return 2
+    return _move(root, args.id, models.Status.APPROVED, "approved")
+
+
 def _require_handoff_ready(post: models.Post) -> str | None:
     """The reason a post cannot be handed off, or None when it is approved with a valid approval."""
     if post.status != models.Status.APPROVED.value:
@@ -192,23 +241,25 @@ def _handoff(root: Path, post_id: str, dry_run: bool) -> int:
     return 0
 
 
-def _mark_posted(root: Path, post_id: str, url: str) -> int:
+def _mark_posted(root: Path, args: argparse.Namespace, env: dict[str, str]) -> int:
     queue = _load(root)
-    post = _find(queue, post_id)
+    post = _find(queue, args.id)
     if post is None:
-        print(f"{PROG}: no post with id {post_id}; run `{PROG} list` to see the ids", file=sys.stderr)
+        print(f"{PROG}: no post with id {args.id}; run `{PROG} list` to see the ids", file=sys.stderr)
         return 2
     reason = _require_handoff_ready(post)
     if reason:
         print(f"{PROG}: {reason}", file=sys.stderr)
         return 2
+    if not _human_confirmed(post, args, env, "Mark posted"):
+        return 2
     # The transition table has no approved -> published, so record the move through publishing.
     models.apply_transition(post, models.Status.PUBLISHING, by="human")
     models.apply_transition(post, models.Status.PUBLISHED, by="human")
-    if url:
-        post.remote_id = url
+    if args.url:
+        post.remote_id = args.url
     queue_store.save(root / "queue.json", queue)
-    print(f"marked {post.id} as published" + (f" ({url})" if url else ""))
+    print(f"marked {post.id} as published" + (f" ({args.url})" if args.url else ""))
     return 0
 
 
@@ -260,13 +311,13 @@ def main(argv: list[str] | None = None, *, cwd: str | Path | None = None,
         if args.command == "show":
             return _show(root, args.id)
         if args.command == "approve":
-            return _move(root, args.id, models.Status.APPROVED, "approved")
+            return _approve(root, args, env)
         if args.command == "unapprove":
             return _move(root, args.id, models.Status.DRAFT, "sent back to draft")
         if args.command == "handoff":
             return _handoff(root, args.id, args.dry_run)
         if args.command == "mark-posted":
-            return _mark_posted(root, args.id, args.url)
+            return _mark_posted(root, args, env)
         if args.command == "publish-due":
             return _publish_due(root, args, env)
         if args.command == "report":
