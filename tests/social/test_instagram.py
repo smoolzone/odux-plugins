@@ -109,6 +109,16 @@ def test_error_mapping(status: int, body: dict, fatal: bool, needle: str) -> Non
     assert needle in (str(exc.value) + exc.value.hint).lower()
 
 
+def test_a_user_request_limit_subcode_is_rate_limiting_not_a_failure() -> None:
+    # code 4 with subcode 2207051 ("user request limit reached") is throttling: fatal (stop + retry), never a
+    # post failure — the post itself is fine.
+    body = {"error": {"code": 4, "error_subcode": 2207051, "message": "too many requests"}}
+    with pytest.raises(PublishError) as exc:
+        _adapter(Recorder(_reply(400, body))).publish("c1")
+    assert exc.value.fatal
+    assert "rate-limit" in (str(exc.value) + exc.value.hint).lower()
+
+
 def test_the_token_never_appears_in_an_adapter_error() -> None:
     body = {"error": {"code": 190, "message": "token SECRET is bad"}}
     with pytest.raises(PublishError) as exc:

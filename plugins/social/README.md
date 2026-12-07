@@ -161,8 +161,9 @@ plus a human approving on the record: even a bypassed hook cannot publish conten
 
 ## Roadmap
 
-Hand-off publishing, API publishing (with your own Meta app), and insights are coming in later phases. This
-plug-in is the free, open-source foundation; [ODUX Social Cloud](https://odux.io) is the paid hosted version.
+This plug-in ships hand-off publishing, API publishing (with your own Meta app), and insights. [ODUX Social
+Cloud](https://odux.io) is the paid hosted version, which adds hosted media, one-click Connect, server-side
+scheduling and the human approval page.
 
 ## Develop
 

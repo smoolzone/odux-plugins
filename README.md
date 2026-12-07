@@ -28,7 +28,7 @@ Claude Code, and put your ODUX key in `IA_API_KEY`. See the plug-in's [README](p
 ```bash
 python -m pip install pytest
 python -m pytest -q tests
-claude plugin validate plugins/odux
+claude plugin validate plugins/odux plugins/social plugins/social-pro
 ```
 
 The scripts use only Python's standard library and run on Python 3.9 or later.

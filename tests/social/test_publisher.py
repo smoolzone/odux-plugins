@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import datetime as dt
+import os
+import time
 from pathlib import Path
 
 from social import models, publisher, queue_store
@@ -189,3 +191,24 @@ def test_a_local_post_is_skipped_while_an_https_post_publishes(tmp_path: Path) -
     assert len(outcome.skipped) == 1 and "p1" in outcome.skipped[0]
     statuses = {p.id: p.status for p in queue_store.load(tmp_path / "queue.json").posts}
     assert statuses == {"p1": "approved", "p2": "published"}
+
+
+def test_a_second_run_while_another_holds_the_lock_stops(tmp_path: Path) -> None:
+    path = _queue(tmp_path, _approved())
+    Path(publisher.lock_path(path)).write_text("12345", encoding="utf-8")  # another process holds it
+    adapter = FakeAdapter()
+    outcome = publisher.run(path, adapter, now=NOW)
+    assert "already active" in outcome.stopped
+    assert adapter.created == [] and adapter.limit_calls == 0
+    assert queue_store.load(path).posts[0].status == "approved"  # nothing changed
+
+
+def test_a_stale_lock_is_broken_and_publishing_proceeds(tmp_path: Path) -> None:
+    path = _queue(tmp_path, _approved())
+    lock = Path(publisher.lock_path(path))
+    lock.write_text("12345", encoding="utf-8")
+    old = time.time() - publisher.LOCK_STALE_SECONDS - 10
+    os.utime(lock, (old, old))
+    outcome = publisher.run(path, FakeAdapter(), now=NOW)
+    assert outcome.published == ["p1"]
+    assert not lock.exists()  # released after the run

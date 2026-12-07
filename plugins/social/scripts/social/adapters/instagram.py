@@ -111,6 +111,7 @@ class InstagramAdapter:
         if not 2 <= len(post.media) <= 10:
             raise PublishError(f"post {post.id}: a carousel needs 2 to 10 media items",
                                hint="add or remove media", fatal=False)
+        # Alt text is not settable on carousel children through the Graph API, so children carry image_url only.
         children = [
             _container_id(self._call("POST", f"{self._user_id}/media",
                                      form={"image_url": _public_url(post, i), "is_carousel_item": "true"}))
@@ -161,7 +162,9 @@ def _to_publish_error(exc: http.HttpError) -> PublishError:
     if exc.code in (10, 200) or exc.status == 403:
         return PublishError("the app lacks permission to publish",
                             hint="add instagram_business_content_publish and re-authorize the account", fatal=True)
-    if exc.status == 429 or (exc.code in _RATE_CODES and exc.subcode != 2207051):
+    if exc.status == 429 or exc.code in _RATE_CODES:
+        # Any rate-limit code (including subcode 2207051, "user request limit reached") stops the run for a later
+        # retry; it must never fail the post, because the post itself is fine.
         return PublishError("Instagram is rate-limiting this account",
                             hint="wait and run publish-due again", fatal=True)
     if exc.code == 9:

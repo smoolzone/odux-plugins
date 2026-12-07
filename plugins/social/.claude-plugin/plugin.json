@@ -20,12 +20,6 @@
       "description": "The folder in each project that holds brand.md, queue.json and media/. Relative to the project root.",
       "default": "social"
     },
-    "timezone": {
-      "type": "string",
-      "title": "Timezone",
-      "description": "IANA timezone used when deciding which posts are due, e.g. Europe/London.",
-      "default": "UTC"
-    },
     "ig_user_id": {
       "type": "string",
       "title": "Instagram user ID",

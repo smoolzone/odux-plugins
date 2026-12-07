@@ -139,6 +139,8 @@ def save(path: str | Path, queue: Queue) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(text)
+            f.flush()
+            os.fsync(f.fileno())  # the bytes hit disk before the rename, so a crash cannot leave a truncated queue
         os.replace(tmp_name, p)
     except BaseException:
         try:

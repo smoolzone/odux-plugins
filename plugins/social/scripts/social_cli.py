@@ -282,7 +282,8 @@ def _publish_due(root: Path, args: argparse.Namespace, env: dict[str, str]) -> i
         print(f"failed: {', '.join(outcome.failed)}", file=sys.stderr)
     if outcome.stopped:
         print(f"stopped: {outcome.stopped}", file=sys.stderr)
-    return 0
+    # A failure or a stop is not success: exit non-zero so a cron job notices instead of staying green.
+    return 1 if (outcome.failed or outcome.stopped) else 0
 
 
 def _report(root: Path, args: argparse.Namespace, env: dict[str, str]) -> int:
