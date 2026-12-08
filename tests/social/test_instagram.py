@@ -109,6 +109,16 @@ def test_error_mapping(status: int, body: dict, fatal: bool, needle: str) -> Non
     assert needle in (str(exc.value) + exc.value.hint).lower()
 
 
+def test_the_spam_restriction_subcode_fails_the_post_instead_of_retrying() -> None:
+    # code 4 / subcode 2207051 is Meta's "suspected spam" restriction, not throttling: the post fails (not fatal), so
+    # the scheduled run does not retry it every few minutes against a flagged account.
+    body = {"error": {"code": 4, "error_subcode": 2207051, "message": "We restrict certain activity"}}
+    with pytest.raises(PublishError) as exc:
+        _adapter(Recorder(_reply(400, body))).publish("c1")
+    assert not exc.value.fatal
+    assert "spam" in str(exc.value).lower()
+
+
 def test_the_token_never_appears_in_an_adapter_error() -> None:
     body = {"error": {"code": 190, "message": "token SECRET is bad"}}
     with pytest.raises(PublishError) as exc:

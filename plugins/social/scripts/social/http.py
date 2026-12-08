@@ -84,9 +84,19 @@ def _transient(status: int) -> bool:
     return status == 0 or status == 429 or 500 <= status < 600
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Never follow a redirect: the bearer token must not be forwarded to another host."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D102 - keep the signature
+        return None
+
+
+_NO_REDIRECT_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
 def _default_transport(request: urllib.request.Request, timeout: float) -> "tuple[int, bytes]":
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 - http(s) only
+        with _NO_REDIRECT_OPENER.open(request, timeout=timeout) as response:  # noqa: S310 - http(s) only
             return response.status, response.read()
     except urllib.error.HTTPError as exc:
         return exc.code, exc.read()

@@ -13,6 +13,7 @@ The guarantees, in order of importance:
 from __future__ import annotations
 
 import datetime as dt
+import os
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -34,6 +35,58 @@ class Outcome:
     failed: list[str] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
     stopped: str = ""
+
+
+# A run is serialized with an exclusive lock file next to the queue, so two processes on the same machine (a cron
+# job and a manual run, say) can never publish the same post. It cannot see runs on other machines: a GitHub Action
+# works in its own checkout, so do not publish one queue from both a laptop and an Action at the same time (the
+# workflow template serializes its own runs with a `concurrency` group). The lock is created atomically; a crashed run's lock lapses after
+# LOCK_STALE_SECONDS and the next run breaks it.
+LOCK_STALE_SECONDS = 900.0
+
+
+def lock_path(queue_path: str | Path) -> str:
+    """The lock file for a queue: ``<queue>.lock``, next to the queue itself."""
+    return f"{queue_path}.lock"
+
+
+def _acquire_lock(path: str) -> bool:
+    """Create the lock exclusively; True when this process now holds it. A stale lock is broken first."""
+    try:
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        try:
+            age = time.time() - os.stat(path).st_mtime
+        except OSError:
+            age = float("inf")
+        if age <= LOCK_STALE_SECONDS:
+            return False
+        try:
+            os.unlink(path)
+        except OSError:
+            return False
+        try:
+            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        except FileExistsError:
+            return False
+    with os.fdopen(fd, "w", encoding="utf-8") as lock:
+        lock.write(str(os.getpid()))
+    return True
+
+
+def _release_lock(path: str) -> None:
+    try:
+        os.unlink(path)
+    except OSError:
+        pass
+
+
+def _touch_lock(path: str) -> None:
+    """Refresh the lock's age between posts, so a long run is never broken by another process."""
+    try:
+        os.utime(path, None)
+    except OSError:
+        pass
 
 
 def has_local_media(post: models.Post) -> bool:
@@ -58,57 +111,75 @@ def run(
     clock: Callable[[], float] = time.monotonic,
     out: Callable[[str], None] = print,
 ) -> Outcome:
-    """Publish (or resume) the posts that are due. Dry-run prints the plan and calls nothing."""
-    queue = queue_store.load(queue_path)
-    now_dt = now or dt.datetime.now(dt.timezone.utc)
-    in_flight = [p for p in queue.posts if p.status == models.Status.PUBLISHING.value]
-    due = [p for p in queue.posts if models.is_api_publishable(p) and _due(p, now_dt)]
-    local = [p for p in due if has_local_media(p)]
-    to_start = [p for p in due if not has_local_media(p)]
-    outcome = Outcome()
-    for post in local:  # the API cannot fetch local media, so skip it before moving it to publishing
-        message = local_media_message(post)
-        out(message)
-        outcome.skipped.append(message)
+    """Publish (or resume) the posts that are due. Dry-run prints the plan and calls nothing.
 
-    if dry_run:
-        _print_plan(in_flight, to_start, bool(local), out)
-        return outcome
-    if not in_flight and not to_start:
-        return outcome
-    assert adapter is not None
+    A real run (not a dry-run) holds an exclusive lock next to the queue so two processes never publish the same
+    post; a second run stops instead of racing, and a crashed run's lock lapses on its own.
+    """
+    lock = lock_path(queue_path)
+    holds_lock = False
+    if adapter is not None and not dry_run:
+        if not _acquire_lock(lock):
+            stopped = Outcome()
+            stopped.stopped = "another publish-due run is already active; wait for it to finish and try again"
+            return stopped
+        holds_lock = True
+    try:
+        queue = queue_store.load(queue_path)
+        now_dt = now or dt.datetime.now(dt.timezone.utc)
+        in_flight = [p for p in queue.posts if p.status == models.Status.PUBLISHING.value]
+        due = [p for p in queue.posts if models.is_api_publishable(p) and _due(p, now_dt)]
+        local = [p for p in due if has_local_media(p)]
+        to_start = [p for p in due if not has_local_media(p)]
+        outcome = Outcome()
+        for post in local:  # the API cannot fetch local media, so skip it before moving it to publishing
+            message = local_media_message(post)
+            out(message)
+            outcome.skipped.append(message)
 
-    limit = _read_limit(adapter, outcome)
-    if limit is None:
-        return outcome
-    remaining = (limit.total - limit.used) if limit.total else None
+        if dry_run:
+            _print_plan(in_flight, to_start, bool(local), out)
+            return outcome
+        if not in_flight and not to_start:
+            return outcome
+        assert adapter is not None
 
-    # In-flight posts are resumed without re-checking is_approval_valid: the container already holds the
-    # content that was approved when it was created, so a later approval check cannot change what it holds.
-    start_ids = {p.id for p in to_start}
-    for post in in_flight + to_start:
-        if remaining is not None and remaining <= 0:
-            outcome.stopped = f"publishing limit reached ({limit.used}/{limit.total})"
-            break
-        if post.id in start_ids:
-            models.apply_transition(post, models.Status.PUBLISHING, by="publisher")
-            queue_store.save(queue_path, queue)
-        try:
-            _publish_one(queue_path, queue, post, adapter, poll_timeout, poll_interval, sleep, clock)
-            outcome.published.append(post.id)
-            if remaining is not None:
-                remaining -= 1
-        except PublishError as exc:
-            post.error = exc.user_message()
-            if exc.fatal:  # token/rate limit: leave the status for a later resume, and stop the run
-                queue_store.save(queue_path, queue)
-                outcome.stopped = exc.user_message()
+        limit = _read_limit(adapter, outcome)
+        if limit is None:
+            return outcome
+        remaining = (limit.total - limit.used) if limit.total else None
+
+        # In-flight posts are resumed without re-checking is_approval_valid: the container already holds the
+        # content that was approved when it was created, so a later approval check cannot change what it holds.
+        start_ids = {p.id for p in to_start}
+        for post in in_flight + to_start:
+            if holds_lock:
+                _touch_lock(lock)  # keep the lock fresh while a long run works
+            if remaining is not None and remaining <= 0:
+                outcome.stopped = f"publishing limit reached ({limit.used}/{limit.total})"
                 break
-            if post.status == models.Status.PUBLISHING.value:
-                models.apply_transition(post, models.Status.FAILED, by="publisher")
-            queue_store.save(queue_path, queue)
-            outcome.failed.append(post.id)
-    return outcome
+            if post.id in start_ids:
+                models.apply_transition(post, models.Status.PUBLISHING, by="publisher")
+                queue_store.save(queue_path, queue)
+            try:
+                _publish_one(queue_path, queue, post, adapter, poll_timeout, poll_interval, sleep, clock)
+                outcome.published.append(post.id)
+                if remaining is not None:
+                    remaining -= 1
+            except PublishError as exc:
+                post.error = exc.user_message()
+                if exc.fatal:  # token/rate limit (or an unknown outcome): leave the status for a later resume
+                    queue_store.save(queue_path, queue)
+                    outcome.stopped = exc.user_message() + (" (outcome unknown)" if exc.unknown else "")
+                    break
+                if post.status == models.Status.PUBLISHING.value:
+                    models.apply_transition(post, models.Status.FAILED, by="publisher")
+                queue_store.save(queue_path, queue)
+                outcome.failed.append(post.id)
+        return outcome
+    finally:
+        if holds_lock:
+            _release_lock(lock)
 
 
 def _read_limit(adapter: Adapter, outcome: Outcome) -> Optional[Limit]:

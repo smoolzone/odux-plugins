@@ -15,6 +15,12 @@ on:
 permissions:
   contents: write
 
+# One run at a time: a scheduled run never overlaps the previous one (the lock file in publish-due only guards runs
+# on the same machine, and every Action run gets its own fresh checkout).
+concurrency:
+  group: social-publish-due
+  cancel-in-progress: false
+
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -35,9 +41,13 @@ jobs:
           CLAUDE_PLUGIN_OPTION_CONTENT_DIR: social
         run: python .odux-plugins/plugins/social/scripts/social_cli.py publish-due
       - name: Record the queue
+        # Always record, even when publish-due exits non-zero: a run that published one post and then stopped must
+        # still commit that post's new status, or the next run would publish it again.
+        if: always()
         run: |
           git config user.name "social-bot"
           git config user.email "social-bot@users.noreply.github.com"
           git add social/queue.json
-          git diff --quiet || git commit -m "social: record publishing"
+          git diff --cached --quiet || git commit -m "social: record publishing"
+          git pull --rebase
           git push
