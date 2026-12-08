@@ -37,8 +37,10 @@ class Outcome:
     stopped: str = ""
 
 
-# A run is serialized with an exclusive lock file next to the queue, so two processes (a laptop run and a GitHub
-# Action, say) can never publish the same post. The lock is created atomically; a crashed run's lock lapses after
+# A run is serialized with an exclusive lock file next to the queue, so two processes on the same machine (a cron
+# job and a manual run, say) can never publish the same post. It cannot see runs on other machines: a GitHub Action
+# works in its own checkout, so do not publish one queue from both a laptop and an Action at the same time (the
+# workflow template serializes its own runs with a `concurrency` group). The lock is created atomically; a crashed run's lock lapses after
 # LOCK_STALE_SECONDS and the next run breaks it.
 LOCK_STALE_SECONDS = 900.0
 

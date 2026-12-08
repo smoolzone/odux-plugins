@@ -27,6 +27,7 @@ DEFAULT_HOST = "https://graph.instagram.com"
 _MEDIA_CODES = {36000, 36001, 36003, 36004}
 _MEDIA_SUBCODES = {2207004, 2207005, 2207009, 2207010, 2207023, 2207028}
 _RATE_CODES = {4, 17, 32, 613}
+_SPAM_SUBCODE = 2207051
 
 
 class InstagramAdapter:
@@ -162,9 +163,13 @@ def _to_publish_error(exc: http.HttpError) -> PublishError:
     if exc.code in (10, 200) or exc.status == 403:
         return PublishError("the app lacks permission to publish",
                             hint="add instagram_business_content_publish and re-authorize the account", fatal=True)
+    if exc.code == 4 and exc.subcode == _SPAM_SUBCODE:
+        # Meta's error table: code 4 / subcode 2207051 means the publishing action is suspected to be spam. It is not
+        # a rate limit: retrying on every scheduled run would keep hitting a flagged account, so fail the post and
+        # let a person look at it before it is approved again.
+        return PublishError("Instagram restricted this post as suspected spam",
+                            hint="review the post, change it, and approve it again later", fatal=False)
     if exc.status == 429 or exc.code in _RATE_CODES:
-        # Any rate-limit code (including subcode 2207051, "user request limit reached") stops the run for a later
-        # retry; it must never fail the post, because the post itself is fine.
         return PublishError("Instagram is rate-limiting this account",
                             hint="wait and run publish-due again", fatal=True)
     if exc.code == 9:
