@@ -22,6 +22,9 @@ Claude Code, and put your ODUX key in `IA_API_KEY`. See the plug-in's [README](p
 | [`odux`](plugins/odux) | Sends whole reads of big files to a cheaper model through your ODUX gateway. The model you pay most for reads only what it edits, and every delegated call is priced and traced. |
 | [`ODUX Social`](plugins/social-pro) | Claude writes your posts; the service connects your accounts, hosts the media, and publishes on schedule after you approve, even while your laptop is closed. Instagram and TikTok. |
 
+`ODUX Social` can also make a vertical video from your own clips or photos. That part runs `ffmpeg` on your computer,
+and it runs commands only with your OK — see the [plug-in's README](plugins/social-pro/README.md).
+
 ## Develop
 
 ```bash

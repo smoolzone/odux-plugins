@@ -3,6 +3,28 @@
 All notable changes to the `social-pro` plug-in are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [semantic versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-13
+
+### Added
+
+- **`social-pro-video`**, a fifth skill: one vertical 1080×1920 video for Instagram Reels or TikTok, made with `ffmpeg`
+  on the person's computer — a finished clip made vertical (fit and pad, or fill and crop), photos as a slideshow (with
+  optional cross-fade), clips normalised and joined, or animated text on a colour or photo. It checks the result with
+  `ffprobe` and a still before uploading, and runs commands only with the person's OK.
+- Animated text is drawn into a transparent PNG and overlaid with `fade=in:alpha=1`, because the Homebrew `ffmpeg`
+  formula has shipped without `drawtext` since January 2026. The PNG is rendered with Pillow (`uv run --no-project
+  --with pillow`, or an existing Pillow), or with a Swift/AppKit script (untested here — this Mac's Command Line Tools
+  have a compiler/SDK mismatch).
+- The skill names the current 8 MB image / 100 MB video caps and says AI-generated video is not supported yet.
+
+### Changed
+
+- `social-pro-draft` uploads a file from the person's computer with **`create_upload_link`** (a one-time, one-hour link
+  and a ready `curl`), not base64 `upload_media`; base64 is now only for small images. The cap line reads "images up to
+  8 MB, videos up to the `max_video` `create_upload_link` returns (100 MB by default)".
+- The README lists the fifth skill, `create_upload_link` among the tools, and says the video skill needs `ffmpeg` and
+  asks before running anything.
+
 ## [0.4.0] - 2026-12-13
 
 ### Added

@@ -28,18 +28,31 @@ their voice before drafting.
 
 ## Getting the media onto ODUX Social
 
-The server fetches media from a public https URL, so a local file must be uploaded first:
+The server fetches media from a public https URL, so a file on their computer must be uploaded first.
 
-1. Read the file and base64-encode it (`base64 -w0 photo.jpg`).
-2. Call **`upload_media`** with `content_type` (`image/jpeg`, `image/png`, `image/webp` or `video/mp4`) and `data`. It
-   checks the real bytes and returns `{ url }`.
-3. Use that `url` in `create_post`.
+**A video, or any file bigger than a small image — `create_upload_link`.** It returns `upload_url`, `expires_at`, a
+ready `curl` command, and the caps (`max_video`, `max_image`). Run that command with the file's path:
+
+```bash
+curl --fail-with-body --upload-file <path> "<upload_url>"
+```
+
+It prints JSON with the hosted `url`; that is what `create_post` takes. The link works **once**, for **an hour** — if
+it expired, call `create_upload_link` again. Without a shell, give the person `upload_url`, let them pick the file, and
+find it afterwards with `list_media`.
+
+**A small image — `upload_media`.** Call it with `content_type` (`image/jpeg`, `image/png`, `image/webp`) and `data`
+(base64). It checks the real bytes and returns `{ url }`. Base64 is for small images only; it is not the way to send a
+video.
 
 If the user already has a public https URL for an **Instagram** post, skip the upload. A TikTok video must always be
-uploaded with `upload_media`: the server refuses any other URL for TikTok.
+uploaded to ODUX Social first: the server refuses any other URL for TikTok.
 
-Uploads are capped at **8 MB per file** for now. If the video or image is bigger, say so plainly and stop — do not
-promise that it will go through.
+**Caps:** images up to **8 MB**; videos up to the `max_video` that `create_upload_link` returns (**100 MB** by
+default). If the file is bigger, say so plainly and stop — do not promise that it will go through.
+
+**Making the video** — a reel, a slideshow, clips joined, animated text — is the **social-pro-video** skill: it builds
+and checks the file on their computer, then hands the hosted URL back here for the post.
 
 ## Create it (a draft)
 
@@ -53,7 +66,7 @@ An **Instagram** post: call **`create_post`** with
 
 A **TikTok** post is exactly **one video**:
 
-1. Upload it with **`upload_media`** — an MP4; vertical 9:16 is recommended.
+1. Upload it with **`create_upload_link`** — an MP4; vertical 9:16 is recommended (social-pro-video makes one).
 2. Call **`create_post`** with:
    - `platform`: `tiktok`
    - `kind`: `reel` — the only kind a TikTok post accepts
