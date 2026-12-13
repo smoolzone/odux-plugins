@@ -1,7 +1,7 @@
 {
   "name": "odux-social-pro",
   "displayName": "ODUX Social",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "ODUX Social: Claude writes your posts; the service connects your accounts, hosts the media, and publishes on schedule after you approve, even while your laptop is closed. Instagram and TikTok.",
   "author": {
     "name": "ODUX",
