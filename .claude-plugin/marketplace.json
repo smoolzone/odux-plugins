@@ -12,7 +12,7 @@
     {
       "name": "odux-social-pro",
       "source": "./plugins/social-pro",
-      "description": "ODUX Social: Claude writes your posts; the service connects your accounts, hosts the media, and publishes on schedule after you approve, even while your laptop is closed. Instagram now, TikTok next.",
+      "description": "ODUX Social: Claude writes your posts; the service connects your accounts, hosts the media, and publishes on schedule after you approve, even while your laptop is closed. Instagram and TikTok.",
       "category": "social"
     }
   ]

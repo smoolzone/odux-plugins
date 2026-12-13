@@ -10,10 +10,25 @@ human's job on the approval page.
 
 ## What is there
 
-- **`list_posts`** → the user's posts (id, status, kind, caption, scheduledAt).
-- **`get_post`** → one post in full: caption, media, `approvalValid`, any error, `remoteId` once published.
+- **`list_posts`** → the user's posts (id, platform, status, kind, caption, scheduledAt).
+- **`get_post`** → one post in full: caption, media, `platform`, `approvalValid`, any error, `remoteId` once published.
 
-Statuses: `draft` → `pending_approval` → `approved` → `publishing` → `published`, or `failed`.
+`platform` is `instagram` or `tiktok`. Statuses: `draft` → `pending_approval` → `approved` → `publishing` → `published`,
+or `failed`.
+
+## A TikTok post's settings
+
+`get_post` on an **approved** TikTok post also returns a `tiktok` object — the choices the person made when they
+approved:
+
+- `account` — the TikTok account the video is posted as (its nickname).
+- `whoCanSee` — the privacy choice: "Everyone", "Friends", "Followers" or "Only me".
+- `allowComment`, `allowDuet`, `allowStitch` — what viewers are allowed to do with the video.
+- `label` — the commercial disclosure TikTok will put on the video ("Promotional content" or "Paid partnership"), or
+  empty when there is none.
+
+Those are the person's choices. Only the person changes them, on the approval page — there is no tool for them, and
+`update_post` does not touch them. An Instagram post has no `tiktok` object.
 
 ## Changing a draft
 
@@ -29,5 +44,6 @@ Statuses: `draft` → `pending_approval` → `approved` → `publishing` → `pu
 
 ## Show it
 
-Present the queue as a short table (id, status, when). Do not paste whole captions unless the user asks for one post.
-If a post is `failed` or shows an `error`, read it back to the user and suggest the fix (usually media or a reconnect).
+Present the queue as a short table (id, platform, status, when). Do not paste whole captions unless the user asks for
+one post. If a post is `failed` or shows an `error`, read it back to the user and suggest the fix (usually media or a
+reconnect).

@@ -3,7 +3,7 @@
 Drafting happens in Claude; **a human approves each post on the web**, and the service publishes it — even while your
 laptop is closed.
 
-**Instagram now, TikTok next.**
+**Instagram and TikTok.**
 
 This plug-in has **no hooks and no scripts**. It adds four skills and one remote MCP server, so there is nothing to run
 locally and nothing to keep updated.
@@ -25,7 +25,8 @@ locally and nothing to keep updated.
    - **ODUX Social token** — mint one while signed in at `https://social.odux.io/tokens` (it is shown once). Stored
      securely by Claude Code and sent as `Authorization: Bearer …`; never put it in a file.
    - **ODUX Social address** — leave `https://social.odux.io/mcp` unless you run your own instance.
-3. On `https://social.odux.io`, sign in with Google and press **Connect Instagram** once.
+3. On `https://social.odux.io`, sign in with Google and press **Connect Instagram** once — and **Connect TikTok** too
+   if you want to post videos there.
 
 ## Install on other clients
 
@@ -48,10 +49,10 @@ other clients you add the server yourself and paste the token the same way.
 
 | Skill | What it does |
 | --- | --- |
-| `social-pro-draft` | Writes a caption in your voice, uploads the media, creates the post (a draft) and asks for approval |
-| `social-pro-queue` | Lists what is queued or scheduled, edits a draft, withdraws a post, reads the publishing limit |
-| `social-pro-approval` | Hands you the approval link and explains that only a signed-in person can approve |
-| `social-pro-report` | Summarises a published post's Instagram insights (reach, likes, comments, saved, shares) |
+| `social-pro-draft` | Writes a caption in your voice, uploads the media and creates the draft — an Instagram post, or a TikTok video (one MP4) — then asks for approval |
+| `social-pro-queue` | Lists what is queued or scheduled with its platform, shows a TikTok post's approved settings (account, who can see it, comments/Duet/Stitch, label), edits a draft, withdraws a post, reads the publishing limit |
+| `social-pro-approval` | Hands you the approval link and explains that only a signed-in person can approve; for TikTok, that page is also where they choose the privacy, interactions and brand disclosure |
+| `social-pro-report` | Summarises a published post's Instagram insights (reach, likes, comments, saved, shares) — Instagram only for now |
 
 They call the ODUX Social MCP tools: `list_accounts`, `upload_media`, `create_post`, `list_posts`, `update_post`,
 `request_approval`, `cancel_post`, `publishing_limit`, `get_insights`, `get_post`. **There is no tool that approves**:
@@ -61,12 +62,15 @@ approval is a human's action on the approval page.
 
 Claude writes the posts. The service does what Claude can't do on its own:
 
-- **Connect your accounts through the official apps** — Instagram now, TikTok next — with no developer app of your own
-  to register.
-- **Host the media at public links** — Instagram fetches the file itself, so a path on your laptop won't do.
+- **Connect your accounts through the official apps** — Instagram and TikTok — with no developer app of your own to
+  register.
+- **Host the media at public links** — Instagram and TikTok fetch the file themselves, so a path on your laptop won't
+  do.
 - **Publish on schedule while your laptop is closed** — the server runs the queue, not your machine.
-- **Respect each platform's limits** — the publishing limit is read before every publish.
-- **Read insights** — reach, likes, comments, saved and shares for each published post.
+- **Respect each platform's limits** — Instagram's publishing limit is read before every publish, and a TikTok video
+  longer than the account allows cannot be approved.
+- **Read insights** — reach, likes, comments, saved and shares for each published Instagram post (TikTok insights are
+  not read yet).
 
 Every post is approved by a person: Claude drafts it, a signed-in human approves it on the page, and only then does the
 service publish.
@@ -78,13 +82,15 @@ address in **ODUX Social address** (`https://social.odux.io/mcp` by default — 
 Nothing is sent anywhere else.
 
 What the service stores: your posts and their status, uploaded media (served at a public link until 7 days after
-publishing), your connected Instagram account's **encrypted** token, your Google account's email and name, and the
-hashed personal access token. Instagram tokens are encrypted at rest and are never returned by the API or any tool.
+publishing), your connected Instagram and TikTok accounts' **encrypted** tokens, your Google account's email and name,
+and the hashed personal access token. Those tokens are encrypted at rest and are never returned by the API or any
+tool.
 
 What this plug-in does **not** do: no hooks run, no scripts are executed on your machine, nothing is read from your
 files unless you ask it to upload a file you chose. Requests to the service are plain HTTPS.
 
-Removing access: revoke the token at `https://social.odux.io/tokens`, and disconnect Instagram on the same site.
+Removing access: revoke the token at `https://social.odux.io/tokens`, and disconnect Instagram or TikTok on the same
+site.
 
 [Privacy](https://github.com/smoolzone/odux-plugins/blob/main/plugins/social-pro/README.md#data-and-privacy).
 
