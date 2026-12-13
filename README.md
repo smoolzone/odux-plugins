@@ -25,6 +25,10 @@ Claude Code, and put your ODUX key in `IA_API_KEY`. See the plug-in's [README](p
 `ODUX Social` can also make a vertical video from your own clips or photos. That part runs `ffmpeg` on your computer,
 and it runs commands only with your OK — see the [plug-in's README](plugins/social-pro/README.md).
 
+It can run an autopilot too: each week it drafts your posts — `get_autopilot`, `set_autopilot`, `run_autopilot` and
+`label_media` — from your media library and brand voice, emails them to you, and waits for your approval. The captions
+are written by ODUX Social's own AI model, not by Claude.
+
 ## Develop
 
 ```bash

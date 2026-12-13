@@ -54,6 +54,10 @@ default). If the file is bigger, say so plainly and stop — do not promise that
 **Making the video** — a reel, a slideshow, clips joined, animated text — is the **social-pro-video** skill: it builds
 and checks the file on their computer, then hands the hosted URL back here for the post.
 
+**After any upload, call `label_media`** with the hosted `url` and a `note`: one or two plain sentences about what the
+file actually shows, only what you can see (no guessed names or places). The autopilot's caption writer cannot see the
+media — the note is how it knows what is in the picture.
+
 ## Create it (a draft)
 
 An **Instagram** post: call **`create_post`** with
