@@ -82,8 +82,10 @@ Report the counts from `get_autopilot`: `unusedJpegImages` and `unusedVideos` ar
 `unusedOtherImages` (PNG, WebP) explicitly as **not usable**: Instagram's API takes JPEG or MP4, so the autopilot skips
 PNG and WebP. Ask for JPEG photos and MP4 videos.
 
-- **How many?** Work it out with them: one item per platform per posting slot. Two posts a week for three weeks is six
-  items. Say the number; "a few weeks ahead" is what they are aiming for.
+- **How many?** Work it out with them: one item per posting slot. With both platforms on, a **video** fills a slot on
+  both (an Instagram reel and a TikTok post, each with its own caption); a JPEG fills only the Instagram post, and that
+  slot's TikTok post is skipped with a warning. Two slots a week for three weeks is six items. Say the number; "a few
+  weeks ahead" is what they are aiming for.
 - **Upload** each file with **`create_upload_link`** (one link per file: `curl --fail-with-body --upload-file <file>
   "<upload_url>"`, or give them `upload_url` to open) or point them at `https://social.odux.io/media`.
 - **Look at each file before uploading it.** Open the image or a frame of the video and check it is what they think it is
