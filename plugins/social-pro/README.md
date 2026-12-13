@@ -1,9 +1,9 @@
-# ODUX Social Pro
+# ODUX Social
 
-The hosted side of ODUX Social. Drafting happens in Claude; **a human approves each post on the web**, and the server
-publishes it — even while your laptop is closed.
+Drafting happens in Claude; **a human approves each post on the web**, and the service publishes it — even while your
+laptop is closed.
 
-**Instagram first, more platforms coming.**
+**Instagram now, TikTok next.**
 
 This plug-in has **no hooks and no scripts**. It adds four skills and one remote MCP server, so there is nothing to run
 locally and nothing to keep updated.
@@ -57,20 +57,19 @@ They call the ODUX Social MCP tools: `list_accounts`, `upload_media`, `create_po
 `request_approval`, `cancel_post`, `publishing_limit`, `get_insights`, `get_post`. **There is no tool that approves**:
 approval is a human's action on the approval page.
 
-## Free vs Pro — honestly
+## Why a plugin, not just Claude
 
-| | Free [`plugins/social`](https://github.com/smoolzone/odux-plugins/tree/main/plugins/social) | Pro (this plug-in) |
-| --- | --- | --- |
-| Where it runs | Your machine, in Claude Code | ODUX's server |
-| Drafts and a queue | Yes, in a local `queue.json` | Yes, on the service |
-| Human approval | You check and publish | A signed-in approval page |
-| Publishing | Your own Meta app and token, or hand-off | One shared Meta app; the server publishes |
-| Scheduling while the laptop is closed | Only with your own cron/CI | Yes, server-side |
-| Media hosting | You host it | Uploaded and hosted for you |
-| Insights report | Yes (your token) | Yes (the connected account) |
-| Platforms | Instagram | Instagram first, more platforms coming |
+Claude writes the posts. The service does what Claude can't do on its own:
 
-Neither version is a bot network: every post is written by you (with Claude) and approved by a person.
+- **Connect your accounts through the official apps** — Instagram now, TikTok next — with no developer app of your own
+  to register.
+- **Host the media at public links** — Instagram fetches the file itself, so a path on your laptop won't do.
+- **Publish on schedule while your laptop is closed** — the server runs the queue, not your machine.
+- **Respect each platform's limits** — the publishing limit is read before every publish.
+- **Read insights** — reach, likes, comments, saved and shares for each published post.
+
+Every post is approved by a person: Claude drafts it, a signed-in human approves it on the page, and only then does the
+service publish.
 
 ## Data and privacy
 
@@ -92,7 +91,7 @@ Removing access: revoke the token at `https://social.odux.io/tokens`, and discon
 ## Requirements
 
 - Claude Code v2.1.281 or later (remote MCP validation and `${user_config.…}` substitution).
-- An ODUX Social account with the Pro plan, or a beta invite.
+- An active ODUX Social account (see [What you need](#what-you-need)).
 
 ## License
 

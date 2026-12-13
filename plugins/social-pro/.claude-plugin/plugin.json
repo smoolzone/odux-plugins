@@ -1,8 +1,8 @@
 {
   "name": "odux-social-pro",
-  "displayName": "ODUX Social Pro",
-  "version": "0.2.0",
-  "description": "The hosted ODUX Social: drafts, media upload and a human approval page on social.odux.io, published from the server while your laptop is closed. Instagram first, more platforms coming.",
+  "displayName": "ODUX Social",
+  "version": "0.3.0",
+  "description": "ODUX Social: Claude writes your posts; the service connects your accounts, hosts the media, and publishes on schedule after you approve, even while your laptop is closed. Instagram now, TikTok next.",
   "author": {
     "name": "ODUX",
     "url": "https://odux.io"

@@ -68,7 +68,7 @@ def _skill_frontmatter(skill: Path) -> dict[str, str]:
 
 
 def test_every_skill_has_valid_agent_skills_frontmatter() -> None:
-    for plugin in ("social", "social-pro"):
+    for plugin in ("social-pro",):
         skills_dir = PLUGINS / plugin / "skills"
         skills = sorted(skills_dir.glob("*/SKILL.md"))
         assert skills, f"{plugin} has no skills"

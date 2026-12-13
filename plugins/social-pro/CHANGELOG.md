@@ -3,6 +3,23 @@
 All notable changes to the `social-pro` plug-in are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [semantic versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-13
+
+### Changed
+
+- ODUX Social is now **one plug-in**. The free local `social` plug-in is retired (it stays in git history), and this
+  plug-in is the product: `displayName` is "ODUX Social" and the description says what the service adds to Claude.
+- The marketplace lists a single social entry; the root README table does too.
+
+### Removed
+
+- The "Free vs Pro — honestly" section of the README, replaced by "Why a plugin, not just Claude": what the service
+  does that Claude can't do alone.
+
+### Note
+
+- `"name": "odux-social-pro"` is unchanged on purpose, so an installed plug-in keeps working across the upgrade.
+
 ## [0.2.0] - 2026-12-06
 
 ### Added
