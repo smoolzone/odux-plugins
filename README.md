@@ -20,7 +20,7 @@ Claude Code, and put your ODUX key in `IA_API_KEY`. See the plug-in's [README](p
 | Plug-in | What it does |
 |---|---|
 | [`odux`](plugins/odux) | Sends whole reads of big files to a cheaper model through your ODUX gateway. The model you pay most for reads only what it edits, and every delegated call is priced and traced. |
-| [`ODUX Social`](plugins/social-pro) | Claude writes your posts; the service connects your accounts, hosts the media, and publishes on schedule after you approve, even while your laptop is closed. Instagram now, TikTok next. |
+| [`ODUX Social`](plugins/social-pro) | Claude writes your posts; the service connects your accounts, hosts the media, and publishes on schedule after you approve, even while your laptop is closed. Instagram and TikTok. |
 
 ## Develop
 

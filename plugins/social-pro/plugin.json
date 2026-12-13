@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "odux-social-pro",
-  "version": "0.3.0",
-  "description": "ODUX Social: Claude writes your posts; the service connects your accounts, hosts the media, and publishes on schedule after you approve, even while your laptop is closed. Instagram now, TikTok next.",
+  "version": "0.4.0",
+  "description": "ODUX Social: Claude writes your posts; the service connects your accounts, hosts the media, and publishes on schedule after you approve, even while your laptop is closed. Instagram and TikTok.",
   "author": {
     "name": "ODUX",
     "url": "https://odux.io"
