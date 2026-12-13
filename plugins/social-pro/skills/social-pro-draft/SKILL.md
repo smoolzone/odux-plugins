@@ -35,7 +35,8 @@ The server fetches media from a public https URL, so a local file must be upload
    checks the real bytes and returns `{ url }`.
 3. Use that `url` in `create_post`.
 
-If the user already has a public https URL, skip the upload.
+If the user already has a public https URL for an **Instagram** post, skip the upload. A TikTok video must always be
+uploaded with `upload_media`: the server refuses any other URL for TikTok.
 
 Uploads are capped at **8 MB per file** for now. If the video or image is bigger, say so plainly and stop — do not
 promise that it will go through.

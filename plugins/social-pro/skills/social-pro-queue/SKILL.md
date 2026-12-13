@@ -24,8 +24,8 @@ approved:
 - `account` — the TikTok account the video is posted as (its nickname).
 - `whoCanSee` — the privacy choice: "Everyone", "Friends", "Followers" or "Only me".
 - `allowComment`, `allowDuet`, `allowStitch` — what viewers are allowed to do with the video.
-- `label` — the commercial disclosure TikTok will put on the video ("Promotional content" or "Paid partnership"), or
-  empty when there is none.
+- `label` — the commercial disclosure TikTok will put on the video, as a sentence: "Your video will be labeled as
+  'Promotional content'" or "… 'Paid partnership'", or empty when there is none.
 
 Those are the person's choices. Only the person changes them, on the approval page — there is no tool for them, and
 `update_post` does not touch them. An Instagram post has no `tiktok` object.
