@@ -20,15 +20,15 @@ Claude Code, and put your ODUX key in `IA_API_KEY`. See the plug-in's [README](p
 | Plug-in | What it does |
 |---|---|
 | [`odux`](plugins/odux) | Sends whole reads of big files to a cheaper model through your ODUX gateway. The model you pay most for reads only what it edits, and every delegated call is priced and traced. |
-| [`social`](plugins/social) | Drafts Instagram posts in your voice and queues them for a human to approve, then publishes by hand-off or through Instagram's official API. |
-| [`social-pro`](plugins/social-pro) | The hosted ODUX Social: drafts, media upload and a human approval page on social.odux.io, published from the server while your laptop is closed. |
+| [`ODUX Social`](plugins/social-pro) | Claude writes your posts; the service connects your accounts, hosts the media, and publishes on schedule after you approve, even while your laptop is closed. Instagram now, TikTok next. |
 
 ## Develop
 
 ```bash
 python -m pip install pytest
 python -m pytest -q tests
-claude plugin validate plugins/odux plugins/social plugins/social-pro
+claude plugin validate plugins/odux
+claude plugin validate plugins/social-pro
 ```
 
 The scripts use only Python's standard library and run on Python 3.9 or later.

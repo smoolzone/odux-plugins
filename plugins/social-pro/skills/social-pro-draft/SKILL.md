@@ -1,6 +1,6 @@
 ---
 name: social-pro-draft
-description: Write an Instagram post in the user's voice and create it on ODUX Social (hosted), then send it for human approval. Use when the user asks to draft, write, schedule or queue an Instagram post with ODUX Social Pro.
+description: Write an Instagram post in the user's voice and create it on ODUX Social (hosted), then send it for human approval. Use when the user asks to draft, write, schedule or queue an Instagram post with ODUX Social.
 ---
 
 # Drafting a post on ODUX Social
