@@ -5,7 +5,7 @@ laptop is closed.
 
 **Instagram and TikTok.**
 
-This plug-in has **no hooks and no scripts**. It adds five skills and one remote MCP server, so there is nothing to keep
+This plug-in has **no hooks and no scripts**. It adds six skills and one remote MCP server, so there is nothing to keep
 updated. The one thing that runs on your computer is `ffmpeg`, and only if you ask the video skill to make a video.
 
 ## What you need
@@ -36,7 +36,7 @@ posting to it may be limited — for example, videos may only be posted as priva
 
 ## Install on other clients
 
-The five skills and the `odux-social` MCP server are portable. The Claude Code plug-in wires the token in for you; on
+The six skills and the `odux-social` MCP server are portable. The Claude Code plug-in wires the token in for you; on
 other clients you add the server yourself and paste the token the same way.
 
 1. Mint a personal access token while signed in at `https://social.odux.io/tokens` (it is shown once).
@@ -48,9 +48,9 @@ other clients you add the server yourself and paste the token the same way.
      header.
    - **VS Code / GitHub Copilot** — add it in `.vscode/mcp.json`:
      `{"servers":{"odux-social":{"type":"http","url":"https://social.odux.io/mcp","headers":{"Authorization":"Bearer <token>"}}}}`.
-3. The five skills (`social-pro-draft`, `social-pro-video`, `social-pro-queue`, `social-pro-approval`,
-   `social-pro-report`) describe the same workflow on every client; approval stays a signed-in human's action at
-   `https://social.odux.io/approval`.
+3. The six skills (`social-pro-draft`, `social-pro-video`, `social-pro-autopilot`, `social-pro-queue`,
+   `social-pro-approval`, `social-pro-report`) describe the same workflow on every client; approval stays a signed-in
+   human's action at `https://social.odux.io/approval`.
 
 ## What the skills do
 
@@ -58,13 +58,21 @@ other clients you add the server yourself and paste the token the same way.
 | --- | --- |
 | `social-pro-draft` | Writes a caption in your voice, uploads the media and creates the draft — an Instagram post, or a TikTok video (one MP4) — then asks for approval |
 | `social-pro-video` | Makes one vertical 1080×1920 video on your computer with `ffmpeg`: a finished clip made vertical, photos as a slideshow, clips joined, or animated text on a colour or photo. Checks it, uploads it with a one-time link, then hands it to `social-pro-draft` |
+| `social-pro-autopilot` | Sets up the weekly autopilot with you: the brand voice, language, platforms, posting days and time, zone, themes and when it drafts; then labels your media so the drafts know what is in each photo. Can trigger a run now and reads back what it created and what needs you |
 | `social-pro-queue` | Lists what is queued or scheduled with its platform, shows a TikTok post's approved settings (account, who can see it, comments/Duet/Stitch, label), edits a draft, withdraws a post, reads the publishing limit |
 | `social-pro-approval` | Hands you the approval link and explains that only a signed-in person can approve; for TikTok, that page is also where they choose the privacy, interactions and brand disclosure |
 | `social-pro-report` | Summarises a published post's Instagram insights (reach, likes, comments, saved, shares) — Instagram only for now |
 
-They call the ODUX Social MCP tools: `list_accounts`, `upload_media`, `create_upload_link`, `create_post`, `list_posts`,
-`update_post`, `request_approval`, `cancel_post`, `publishing_limit`, `get_insights`, `get_post`. **There is no tool that
-approves**: approval is a human's action on the approval page.
+They call the ODUX Social MCP tools: `list_accounts`, `list_media`, `upload_media`, `create_upload_link`, `label_media`,
+`create_post`, `list_posts`, `update_post`, `request_approval`, `cancel_post`, `publishing_limit`, `get_insights`,
+`get_post`, `get_autopilot`, `set_autopilot`, `run_autopilot`. **There is no tool that approves**: approval is a human's
+action on the approval page.
+
+**The autopilot** drafts the coming week's posts once a week — from your brand voice, your themes and the unused photos
+and videos in your media library — schedules them, sends them for approval and emails you. **The captions are written by
+ODUX Social's own AI model, not by Claude**: Claude sets the autopilot up with you, writes the brand voice with you and
+labels your media (the model cannot see the files, so your notes are how it knows what each photo shows). Turn it on or
+off at `https://social.odux.io/autopilot`, and nothing is posted without your approval.
 
 `create_upload_link` is how a file on your computer — above all a video — gets to ODUX Social: it returns a one-time,
 one-hour link and a ready `curl` command (or a page you open and pick the file on), and the bytes go straight from your

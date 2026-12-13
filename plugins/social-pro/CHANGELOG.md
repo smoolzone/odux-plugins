@@ -3,6 +3,29 @@
 All notable changes to the `social-pro` plug-in are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [semantic versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-13
+
+### Added
+
+- **`social-pro-autopilot`**, a sixth skill, for "post for me every week", "autopilot", "automate my posts": it reads
+  `get_autopilot` first and says what is set and what is missing; writes the brand voice with the person from what they
+  say and their recent captions, shows it in full and saves it only on agreement (under 4,000 characters); asks for the
+  language, platforms, posting days and time, IANA time zone, themes and the draft day/time (default Sunday 10:00) and
+  saves them with `set_autopilot`, turning it on only when the person says so; reports the unused media and explains
+  that only JPEG photos and MP4 videos are used; uploads with `create_upload_link` and calls `label_media` after each
+  upload with one or two plain sentences of what the file shows; offers `run_autopilot` and relays `created`, `warnings`
+  and the approval link. It says plainly that nothing posts without approval, that a weekly email arrives, that a post
+  approved after its time goes out at once, and that the switch is at `/autopilot`.
+- The README lists the sixth skill, the four new tools (`get_autopilot`, `set_autopilot`, `run_autopilot`,
+  `label_media`) and explains the autopilot — including that **the captions are written by ODUX Social's AI model, not
+  by Claude**.
+
+### Changed
+
+- `social-pro-queue`: `list_posts` and `get_post` return `origin` (`person` or `autopilot`), and the queue marks the
+  autopilot's posts.
+- `social-pro-draft`: after any upload, call `label_media` so the autopilot's caption writer knows what the file shows.
+
 ## [0.5.0] - 2026-12-13
 
 ### Added
