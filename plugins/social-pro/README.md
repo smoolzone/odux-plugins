@@ -5,8 +5,8 @@ laptop is closed.
 
 **Instagram and TikTok.**
 
-This plug-in has **no hooks and no scripts**. It adds five skills and one remote MCP server, so there is nothing to run
-locally and nothing to keep updated.
+This plug-in has **no hooks and no scripts**. It adds five skills and one remote MCP server, so there is nothing to keep
+updated. The one thing that runs on your computer is `ffmpeg`, and only if you ask the video skill to make a video.
 
 ## What you need
 

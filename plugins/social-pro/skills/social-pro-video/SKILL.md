@@ -67,7 +67,8 @@ ffmpeg -i input.mp4 \
   -c:a aac -b:a 128k -ar 44100 -movflags +faststart out.mp4
 ```
 
-If the video has **no sound**, give it a silent track (TikTok and Instagram expect one):
+If the video has **no sound**, give it a silent track (a video with no audio stream may be refused, so this avoids the
+risk):
 
 ```bash
 ffmpeg -i input.mp4 -f lavfi -i anullsrc=channel_layout=stereo:sample_rate=44100 \
@@ -75,6 +76,12 @@ ffmpeg -i input.mp4 -f lavfi -i anullsrc=channel_layout=stereo:sample_rate=44100
   -map 0:v -map 1:a -c:v libx264 -crf 21 -preset medium \
   -c:a aac -b:a 128k -shortest -movflags +faststart out.mp4
 ```
+
+**A phone clip shot in HDR** (most recent iPhones record HDR by default) can look washed out after these commands,
+because they make an ordinary (SDR) video and do not convert the colours. Check first:
+`ffprobe -v error -select_streams v:0 -show_entries stream=color_transfer -of csv=p=0 input.mp4` — `arib-std-b67`
+(HLG) or `smpte2084` (PQ) means HDR. Then compare the still (section 5) with the original; if it looks washed out, ask
+the person for an SDR copy of the clip rather than guessing at a colour conversion.
 
 Do they want it cropped to fill the screen instead of letterboxed? Replace `force_original_aspect_ratio=decrease` with
 `increase` and swap `pad=…` for `crop=1080:1920`; say that the edges will be cut.
@@ -268,8 +275,8 @@ layer in over the first second; make `d` longer for a slower fade.
 
 ## 4. Sound and music
 
-- **No audio at all?** Add a silent track, as recipes A and C show (`anullsrc` + `-shortest`). Instagram and TikTok
-  expect an audio stream; a video without one can be refused.
+- **No audio at all?** Add a silent track, as recipes A and C show (`anullsrc` + `-shortest`). A video with no audio
+  stream may be refused or handled badly by a platform; a silent track avoids that.
 - **Replacing the sound with music?** Use only audio the person owns or has the rights to — their own recording, or a
   track they can show a licence for. **Never download music** or pull it from a streaming service, and never assume a
   track is free because it is popular.
