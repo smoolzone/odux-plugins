@@ -16,17 +16,23 @@ locally and nothing to keep updated.
 
 ## Set it up
 
+In Claude Code:
+
 ```sh
-/plugin install odux-social-pro --marketplace smoolzone/odux-plugins
+/plugin marketplace add smoolzone/odux-plugins
+/plugin install odux-social-pro@odux
 ```
 
-1. Install the plug-in from the ODUX marketplace (`/plugin`).
-2. Configure it once (`/plugin configure odux-social-pro@odux`):
+1. Install the plug-in from the ODUX marketplace, as above.
+2. Claude Code asks for two settings when you install it:
    - **ODUX Social token** — mint one while signed in at `https://social.odux.io/tokens` (it is shown once). Stored
      securely by Claude Code and sent as `Authorization: Bearer …`; never put it in a file.
    - **ODUX Social address** — leave `https://social.odux.io/mcp` unless you run your own instance.
 3. On `https://social.odux.io`, sign in with Google and press **Connect Instagram** once — and **Connect TikTok** too
    if you want to post videos there.
+
+**TikTok is in early access.** Until TikTok finishes reviewing the ODUX Social app, connecting a TikTok account and
+posting to it may be limited — for example, videos may only be posted as private ("Only me").
 
 ## Install on other clients
 

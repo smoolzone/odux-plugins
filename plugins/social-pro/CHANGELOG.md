@@ -25,6 +25,13 @@ All notable changes to the `social-pro` plug-in are recorded here. The format fo
   next"; "What the skills do" in the README says what each skill does for TikTok.
 - The README's privacy section covers the connected TikTok account's encrypted token too.
 
+### Fixed
+
+- The README's install command: `/plugin marketplace add smoolzone/odux-plugins`, then
+  `/plugin install odux-social-pro@odux`, the form that worked in a live install on 13 Dec 2026, in place of an
+  untested `--marketplace` form. Claude Code asks for the token and the address at install.
+- The README says TikTok is in early access while TikTok reviews the ODUX Social app.
+
 ## [0.3.0] - 2026-12-13
 
 ### Changed
